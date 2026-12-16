@@ -12,11 +12,13 @@ class TaskListViewModel extends ChangeNotifier {
 
   static const String _loadErrorMessage = 'No se pudieron cargar las tareas';
   static const String _createErrorMessage = 'No se pudo crear la tarea';
+  static const int dailyGoal = 5;
 
   final TaskRepository _repository;
 
   TaskListStatus _status = TaskListStatus.loading;
   List<Task> _tasks = const [];
+  final Set<int> _completedTodayIds = <int>{};
   String? _errorMessage;
   bool _isSaving = false;
 
@@ -24,6 +26,8 @@ class TaskListViewModel extends ChangeNotifier {
   List<Task> get tasks => _tasks;
   String? get errorMessage => _errorMessage;
   bool get isSaving => _isSaving;
+  int get pendingCount => _tasks.where((task) => !task.completed).length;
+  int get completedToday => _completedTodayIds.length;
 
   Future<void> load() async {
     _status = TaskListStatus.loading;
@@ -70,8 +74,18 @@ class TaskListViewModel extends ChangeNotifier {
   void toggle(int id) {
     _tasks = [
       for (final task in _tasks)
-        if (task.id == id) task.copyWith(completed: !task.completed) else task,
+        if (task.id == id) _toggleTask(task) else task,
     ];
     notifyListeners();
+  }
+
+  Task _toggleTask(Task task) {
+    final toggled = task.copyWith(completed: !task.completed);
+    if (toggled.completed) {
+      _completedTodayIds.add(task.id);
+    } else {
+      _completedTodayIds.remove(task.id);
+    }
+    return toggled;
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../viewmodel/task_list_viewmodel.dart';
+import 'task_summary_panel.dart';
 
 class TaskListScreen extends StatelessWidget {
   const TaskListScreen({super.key, required this.viewModel});
@@ -51,20 +52,33 @@ class TaskListScreen extends StatelessWidget {
                 ),
               );
             case TaskListStatus.loaded:
-              return ListView.builder(
-                itemCount: viewModel.tasks.length,
-                itemBuilder: (context, index) {
-                  final task = viewModel.tasks[index];
-                  return CheckboxListTile(
-                    key: ValueKey(task.id),
-                    title: _TappableTaskTitle(
-                      task.title,
-                      onTap: () => context.push('/task/${task.id}'),
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                    child: TaskSummaryPanel(
+                      pendingCount: viewModel.pendingCount,
+                      completedToday: viewModel.completedToday,
                     ),
-                    value: task.completed,
-                    onChanged: (_) => viewModel.toggle(task.id),
-                  );
-                },
+                  ),
+                  Expanded(
+                    child: ListView.builder(
+                      itemCount: viewModel.tasks.length,
+                      itemBuilder: (context, index) {
+                        final task = viewModel.tasks[index];
+                        return CheckboxListTile(
+                          key: ValueKey(task.id),
+                          title: _TappableTaskTitle(
+                            task.title,
+                            onTap: () => context.push('/task/${task.id}'),
+                          ),
+                          value: task.completed,
+                          onChanged: (_) => viewModel.toggle(task.id),
+                        );
+                      },
+                    ),
+                  ),
+                ],
               );
           }
         },
