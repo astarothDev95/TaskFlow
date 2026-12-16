@@ -227,6 +227,48 @@ la evidencia de los estados y del reintento es la suite automatizada.
 La lista, el detalle y el formulario comparten la misma instancia del
 ViewModel, por lo que cualquier cambio se refleja en todas las pantallas.
 
+## Pruebas (sesión 12)
+
+La suite usa `flutter_test` y `mocktail` (dependencia de desarrollo). Ninguna
+prueba consulta internet: los servicios de API se sustituyen con fakes en
+memoria o mocks, y los errores de Dio se simulan con un adaptador HTTP falso.
+
+```bash
+flutter pub get
+flutter test
+```
+
+Para medir cobertura de forma puntual se puede ejecutar
+`flutter test --coverage`; el directorio `coverage/` está ignorado por Git y no
+debe versionarse.
+
+Qué cubre la suite:
+
+- `test/task_test.dart`: conversión JSON de `Task`, valores por defecto y
+  `copyWith`.
+- `test/task_api_service_test.dart`: peticiones `GET`, `POST`, `PATCH` y
+  `DELETE` contra un adaptador falso de Dio.
+- `test/task_list_viewmodel_test.dart` y `test/task_summary_test.dart`:
+  estados de carga, vacío, éxito, error y reintento; contadores de tareas
+  pendientes y completadas hoy.
+- `test/task_create_test.dart`, `test/task_crud_test.dart`,
+  `test/task_detail_test.dart` y `test/task_card_test.dart`: validaciones del
+  formulario, creación, edición, cambio de estado, eliminación con confirmación
+  y navegación al detalle.
+- `test/widget_test.dart`: carga de la lista, estados vacío y error,
+  `Reintentar`, actualización desde la barra superior y deslizamiento.
+- `test/error_handling_test.dart`: traducción de fallos de Dio a `TaskFailure`,
+  mensajes en la interfaz, registro técnico y bloqueo de envíos duplicados.
+- `test/mock_unit_test.dart`: pruebas unitarias con mocks de `TaskRepository`
+  y `TaskApiService` (mocktail) para el modelo, el ViewModel y el repositorio,
+  comprobando mensajes exactos, listas y contadores intactos ante fallos y
+  llamadas verificadas una sola vez.
+- `test/essential_flow_test.dart`: flujo esencial de widgets a través de la
+  interfaz pública (cargar lista, abrir detalle, crear con validación, editar,
+  eliminar con confirmación y error con `Reintentar`), verificando mensajes
+  exactos, contadores y que la lista no cambie tras entradas rechazadas o
+  llamadas fallidas.
+
 ## Cómo ejecutar
 
 ```bash
