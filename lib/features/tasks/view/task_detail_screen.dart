@@ -60,7 +60,13 @@ class TaskDetailScreen extends StatelessWidget {
                   task.title,
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
+                if (task.description.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  Text(task.description),
+                ],
                 const SizedBox(height: 16),
+                Text('Prioridad: ${task.priority}'),
+                const SizedBox(height: 8),
                 Text('Estado: $statusLabel'),
                 const SizedBox(height: 24),
                 FilledButton(

@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 
 import 'package:taskflow/features/tasks/data/task_api_service.dart';
 import 'package:taskflow/features/tasks/data/task_repository.dart';
+import 'package:taskflow/features/tasks/view/task_card.dart';
 import 'package:taskflow/main.dart';
 
 class FakeTaskApiService extends TaskApiService {
@@ -98,8 +99,43 @@ void main() {
 
     await tester.tap(find.text('Volver al listado'));
     await tester.pumpAndSettle();
-    final tile = tester.widget<CheckboxListTile>(find.byKey(const ValueKey(1)));
-    expect(tile.value, isTrue);
+    final card = tester.widget<TaskCard>(find.byKey(const ValueKey(1)));
+    expect(card.task.completed, isTrue);
+  });
+
+  testWidgets('detail shows priority and description when provided', (
+    WidgetTester tester,
+  ) async {
+    final api = FakeTaskApiService(
+      () async => [
+        {
+          'id': 1,
+          'userId': 1,
+          'title': 'Estudiar Flutter',
+          'completed': false,
+          'priority': 'Alta',
+          'description': 'Repasar widgets',
+        },
+      ],
+    );
+    await tester.pumpWidget(TaskFlowApp(repository: TaskRepository(api)));
+    await tester.pumpAndSettle();
+
+    await openTask(tester, 'Estudiar Flutter');
+
+    expect(find.text('Prioridad: Alta'), findsOneWidget);
+    expect(find.text('Repasar widgets'), findsOneWidget);
+  });
+
+  testWidgets('detail shows default priority and hides empty description', (
+    WidgetTester tester,
+  ) async {
+    await pumpApp(tester);
+
+    await openTask(tester, 'Estudiar Flutter');
+
+    expect(find.text('Prioridad: Media'), findsOneWidget);
+    expect(find.text(''), findsNothing);
   });
 
   testWidgets('unknown id shows Tarea no encontrada with a way back', (

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:taskflow/features/tasks/data/task_api_service.dart';
 import 'package:taskflow/features/tasks/data/task_repository.dart';
+import 'package:taskflow/features/tasks/view/task_card.dart';
 import 'package:taskflow/main.dart';
 
 class FakeTaskApiService extends TaskApiService {
@@ -32,7 +33,20 @@ void main() {
     expect(find.text('Estudiar Flutter'), findsOneWidget);
     expect(find.text('Preparar la entrega'), findsOneWidget);
     expect(find.text('Hacer la compra'), findsOneWidget);
-    expect(find.byType(Checkbox), findsNWidgets(3));
+    expect(find.byType(TaskCard), findsNWidgets(3));
+  });
+
+  testWidgets('shows one TaskCard per task in the API list', (
+    WidgetTester tester,
+  ) async {
+    final api = FakeTaskApiService(() async => sampleJson());
+    await tester.pumpWidget(TaskFlowApp(repository: TaskRepository(api)));
+    await tester.pumpAndSettle();
+
+    final cards = tester.widgetList<TaskCard>(find.byType(TaskCard));
+    expect(cards.map((card) => card.task.id).toList(), [1, 2, 3]);
+    expect(find.text('Media'), findsNWidgets(3));
+    expect(find.byIcon(Icons.chevron_right), findsNWidgets(3));
   });
 
   testWidgets('shows empty message when API returns no tasks', (
@@ -45,7 +59,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('No hay tareas'), findsOneWidget);
-    expect(find.byType(Checkbox), findsNothing);
+    expect(find.byType(TaskCard), findsNothing);
   });
 
   testWidgets('shows error message and retry button on failure', (
@@ -95,12 +109,26 @@ void main() {
     await tester.pumpWidget(TaskFlowApp(repository: repository));
     await tester.pumpAndSettle();
 
-    final firstCheckbox = find.byType(Checkbox).first;
-    expect(tester.widget<Checkbox>(firstCheckbox).value, isFalse);
+    final firstCard = find.byType(TaskCard).first;
+    final toggle = find.descendant(
+      of: firstCard,
+      matching: find.byType(IconButton),
+    );
+    expect(
+      find.descendant(
+        of: firstCard,
+        matching: find.byIcon(Icons.radio_button_unchecked),
+      ),
+      findsOneWidget,
+    );
 
-    await tester.tap(firstCheckbox);
+    await tester.tap(toggle);
     await tester.pump();
 
-    expect(tester.widget<Checkbox>(firstCheckbox).value, isTrue);
+    expect(
+      find.descendant(of: firstCard, matching: find.byIcon(Icons.check_circle)),
+      findsOneWidget,
+    );
+    expect(find.text('Detalle de tarea'), findsNothing);
   });
 }

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 import '../viewmodel/task_list_viewmodel.dart';
+import 'task_card.dart';
 import 'task_summary_panel.dart';
 
 class TaskListScreen extends StatelessWidget {
@@ -66,14 +67,11 @@ class TaskListScreen extends StatelessWidget {
                       itemCount: viewModel.tasks.length,
                       itemBuilder: (context, index) {
                         final task = viewModel.tasks[index];
-                        return CheckboxListTile(
+                        return TaskCard(
                           key: ValueKey(task.id),
-                          title: _TappableTaskTitle(
-                            task.title,
-                            onTap: () => context.push('/task/${task.id}'),
-                          ),
-                          value: task.completed,
-                          onChanged: (_) => viewModel.toggle(task.id),
+                          task: task,
+                          onTap: () => context.push('/task/${task.id}'),
+                          onToggle: () => viewModel.toggle(task.id),
                         );
                       },
                     ),
@@ -83,21 +81,6 @@ class TaskListScreen extends StatelessWidget {
           }
         },
       ),
-    );
-  }
-}
-
-/// Text that makes the task row navigate to its detail screen when tapped.
-class _TappableTaskTitle extends Text {
-  const _TappableTaskTitle(super.data, {required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return InkWell(
-      onTap: onTap,
-      child: SizedBox(width: double.infinity, child: super.build(context)),
     );
   }
 }

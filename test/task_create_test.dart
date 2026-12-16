@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:taskflow/features/tasks/data/task_api_service.dart';
 import 'package:taskflow/features/tasks/data/task_repository.dart';
+import 'package:taskflow/features/tasks/view/task_card.dart';
 import 'package:taskflow/features/tasks/viewmodel/task_list_viewmodel.dart';
 import 'package:taskflow/main.dart';
 
@@ -190,13 +191,11 @@ void main() {
 
       expect(find.text('Tarea creada'), findsOneWidget);
       expect(find.byType(TextFormField), findsNothing);
-      expect(find.byType(CheckboxListTile), findsNWidgets(4));
+      expect(find.byType(TaskCard), findsNWidgets(4));
 
-      final firstTile = tester.widget<CheckboxListTile>(
-        find.byType(CheckboxListTile).first,
-      );
-      expect((firstTile.title as Text).data, 'Nueva tarea');
-      expect(firstTile.value, isFalse);
+      final firstCard = tester.widget<TaskCard>(find.byType(TaskCard).first);
+      expect(firstCard.task.title, 'Nueva tarea');
+      expect(firstCard.task.completed, isFalse);
     });
 
     testWidgets('create from empty state shows the new task', (
@@ -239,7 +238,7 @@ void main() {
       await tester.pageBack();
       await tester.pumpAndSettle();
 
-      expect(find.byType(CheckboxListTile), findsNWidgets(3));
+      expect(find.byType(TaskCard), findsNWidgets(3));
       expect(find.text('Nueva tarea'), findsNothing);
       expect(find.text('Estudiar Flutter'), findsOneWidget);
     });

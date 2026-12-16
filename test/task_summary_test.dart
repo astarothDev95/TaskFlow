@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:taskflow/features/tasks/data/task_api_service.dart';
 import 'package:taskflow/features/tasks/data/task_repository.dart';
+import 'package:taskflow/features/tasks/view/task_card.dart';
 import 'package:taskflow/features/tasks/viewmodel/task_list_viewmodel.dart';
 import 'package:taskflow/main.dart';
 
@@ -142,13 +143,23 @@ void main() {
     ) async {
       await pumpApp(tester);
 
-      await tester.tap(find.byType(Checkbox).first);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(TaskCard).first,
+          matching: find.byType(IconButton),
+        ),
+      );
       await tester.pump();
 
       expect(find.text('Tareas pendientes: 1'), findsOneWidget);
       expect(find.text('Completadas hoy: 1 de 5'), findsOneWidget);
 
-      await tester.tap(find.byType(Checkbox).first);
+      await tester.tap(
+        find.descendant(
+          of: find.byType(TaskCard).first,
+          matching: find.byType(IconButton),
+        ),
+      );
       await tester.pump();
 
       expect(find.text('Tareas pendientes: 2'), findsOneWidget);
