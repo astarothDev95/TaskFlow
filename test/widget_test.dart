@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -58,6 +60,8 @@ void main() {
 
     expect(find.text('No hay tareas'), findsOneWidget);
     expect(find.byType(TaskCard), findsNothing);
+    expect(find.text('Reintentar'), findsNothing);
+    expect(find.text('Actualizar'), findsOneWidget);
   });
 
   testWidgets('shows error message and retry button on failure', (
@@ -70,6 +74,7 @@ void main() {
 
     expect(find.text('No se pudieron cargar las tareas'), findsOneWidget);
     expect(find.text('Reintentar'), findsOneWidget);
+    expect(find.text('Actualizar'), findsNothing);
   });
 
   testWidgets('tapping Reintentar reloads tasks after an error', (
@@ -125,5 +130,124 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Detalle de tarea'), findsNothing);
+  });
+
+  testWidgets('shows a loading indicator while the request is pending', (
+    WidgetTester tester,
+  ) async {
+    final completer = Completer<List<Map<String, dynamic>>>();
+    final api = FakeTaskApiService(() => completer.future);
+
+    await tester.pumpWidget(buildTestApp(api));
+    await tester.pump();
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(TaskCard), findsNothing);
+
+    completer.complete(sampleJson());
+    await tester.pumpAndSettle();
+
+    expect(find.byType(CircularProgressIndicator), findsNothing);
+    expect(find.byType(TaskCard), findsNWidgets(3));
+  });
+
+  testWidgets('app bar refresh button reloads tasks from the API', (
+    WidgetTester tester,
+  ) async {
+    var calls = 0;
+    final api = FakeTaskApiService(() async {
+      calls++;
+      if (calls == 1) {
+        return sampleJson();
+      }
+      return [
+        {'id': 9, 'userId': 1, 'title': 'Tarea recargada', 'completed': false},
+      ];
+    });
+
+    await tester.pumpWidget(buildTestApp(api));
+    await tester.pumpAndSettle();
+    expect(calls, 1);
+    expect(find.text('Estudiar Flutter'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Actualizar tareas'));
+    await tester.pumpAndSettle();
+
+    expect(calls, 2);
+    expect(find.text('Tarea recargada'), findsOneWidget);
+    expect(find.text('Estudiar Flutter'), findsNothing);
+  });
+
+  testWidgets('refresh button is disabled while loading', (
+    WidgetTester tester,
+  ) async {
+    final completer = Completer<List<Map<String, dynamic>>>();
+    final api = FakeTaskApiService(() => completer.future);
+
+    await tester.pumpWidget(buildTestApp(api));
+    await tester.pump();
+
+    final refreshButton = tester.widget<IconButton>(
+      find.widgetWithIcon(IconButton, Icons.refresh),
+    );
+    expect(refreshButton.onPressed, isNull);
+
+    completer.complete(sampleJson());
+    await tester.pumpAndSettle();
+
+    final enabledButton = tester.widget<IconButton>(
+      find.widgetWithIcon(IconButton, Icons.refresh),
+    );
+    expect(enabledButton.onPressed, isNotNull);
+  });
+
+  testWidgets('pull to refresh reloads tasks from the API', (
+    WidgetTester tester,
+  ) async {
+    var calls = 0;
+    final api = FakeTaskApiService(() async {
+      calls++;
+      if (calls == 1) {
+        return sampleJson();
+      }
+      return [
+        {'id': 9, 'userId': 1, 'title': 'Tarea recargada', 'completed': false},
+      ];
+    });
+
+    await tester.pumpWidget(buildTestApp(api));
+    await tester.pumpAndSettle();
+    expect(calls, 1);
+    expect(find.byType(RefreshIndicator), findsOneWidget);
+
+    await tester.fling(find.byType(ListView), const Offset(0, 300), 1000);
+    await tester.pumpAndSettle();
+
+    expect(calls, 2);
+    expect(find.text('Tarea recargada'), findsOneWidget);
+  });
+
+  testWidgets('empty state Actualizar button reloads tasks', (
+    WidgetTester tester,
+  ) async {
+    var calls = 0;
+    final api = FakeTaskApiService(() async {
+      calls++;
+      if (calls == 1) {
+        return [];
+      }
+      return sampleJson();
+    });
+
+    await tester.pumpWidget(buildTestApp(api));
+    await tester.pumpAndSettle();
+    expect(find.text('No hay tareas'), findsOneWidget);
+
+    await tester.tap(find.text('Actualizar'));
+    await tester.pumpAndSettle();
+
+    expect(calls, 2);
+    expect(find.text('Estudiar Flutter'), findsOneWidget);
+    expect(find.text('No hay tareas'), findsNothing);
   });
 }

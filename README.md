@@ -82,10 +82,53 @@ La aplicación sigue MVVM y se organiza por funcionalidades:
 - `lib/features/tasks/data/`: `TaskApiService` (HTTP con dio) y
   `TaskRepository`, que expone las operaciones sobre tareas.
 - `lib/features/tasks/viewmodel/task_list_viewmodel.dart`:
-  `TaskListViewModel` (`ChangeNotifier`) con el estado de la lista, el panel
-  de resumen, la creación y el cambio de estado.
+  `TaskListViewModel` (`ChangeNotifier`) con el estado de la lista
+  (`TaskListStatus`: `loading`, `loaded`, `empty`, `error`), el panel de
+  resumen, la creación y el cambio de estado. `load()` evita solicitudes
+  simultáneas, limpia `errorMessage` antes de cada intento y guarda un
+  mensaje comprensible mientras deja el detalle técnico en la consola con
+  `debugPrint`.
 - `lib/features/tasks/view/`: pantallas y widgets que leen o llaman al
-  ViewModel con `context.watch` y `context.read`.
+  ViewModel con `context.watch` y `context.read`. La lista muestra indicador
+  de carga, tarjetas con datos, el estado vacío con acción `Actualizar`, o
+  el error con botón `Reintentar`. La barra superior permite actualizar y la
+  lista admite deslizar hacia abajo con `RefreshIndicator`.
+
+### Estados de la lista y cómo provocarlos
+
+La lista remota distingue cuatro estados y permite recuperarse sin reiniciar
+la aplicación. Esta es la evidencia funcional del avance autónomo:
+
+- **Carga**: la petición sigue pendiente; se muestra un
+  `CircularProgressIndicator` y el botón `Actualizar tareas` de la barra
+  queda deshabilitado. En pruebas se provoca con una petición pendiente
+  (`Completer`) en `test/widget_test.dart`.
+- **Éxito**: con internet y `TaskApiService.userId = 2`, la API responde con
+  tareas y se dibuja una tarjeta por tarea junto al panel de resumen. Se
+  provoca con la carga normal de la aplicación; las pruebas usan una API
+  falsa que devuelve tareas.
+- **Vacío**: la petición terminó correctamente con cero tareas; se muestra
+  `No hay tareas` y el botón `Actualizar`. Para provocarlo manualmente, cambia
+  temporalmente `TaskApiService.userId` a `9999`, reinicia la app y restaura
+  el valor `2` al terminar. En pruebas se usa una respuesta vacía `[]`.
+- **Error**: la petición falla por red, servidor o formato; se muestra
+  `No se pudieron cargar las tareas` y el botón `Reintentar`, y la consola
+  registra `Error al cargar tareas: ...`. Se provoca desactivando la red del
+  emulador y pulsando actualizar; en pruebas se lanza una excepción desde la
+  API o desde el repositorio falso.
+- **Reintento**: tras un error, al reactivar la red y pulsar `Reintentar` la
+  lista vuelve sin reiniciar la app. Lo cubre la prueba
+  `tapping Reintentar reloads tasks after an error`.
+- **Actualizar**: el botón de la barra `Actualizar tareas` o el gesto de
+  deslizar hacia abajo vuelven a leer el servidor; una marca local de
+  completada puede desaparecer, como se explicó en la sesión 7. Lo cubren
+  las pruebas de actualización de `test/widget_test.dart`.
+
+Los estados del ViewModel se prueban con un repositorio falso en
+`test/task_list_viewmodel_test.dart` (`loading`, `loaded`, `empty`, `error`,
+reintento, bloqueo de cargas simultáneas y registro del detalle técnico).
+No se ejecutó un dispositivo físico porque el teléfono estaba desconectado;
+la evidencia de los estados y del reintento es la suite automatizada.
 
 `lib/main.dart` configura `MultiProvider` con `Provider<TaskApiService>`,
 `Provider<TaskRepository>` y `ChangeNotifierProvider<TaskListViewModel>`.
@@ -96,6 +139,8 @@ ViewModel, por lo que cualquier cambio se refleja en todas las pantallas.
 
 ```bash
 flutter pub get
-flutter run
+dart format lib test
+flutter analyze
 flutter test
+flutter run
 ```

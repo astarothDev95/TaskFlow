@@ -23,7 +23,18 @@ class TaskListScreen extends StatelessWidget {
     final viewModel = context.watch<TaskListViewModel>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('TaskFlow')),
+      appBar: AppBar(
+        title: const Text('TaskFlow'),
+        actions: [
+          IconButton(
+            tooltip: 'Actualizar tareas',
+            onPressed: viewModel.status == TaskListStatus.loading
+                ? null
+                : () => context.read<TaskListViewModel>().load(),
+            icon: const Icon(Icons.refresh),
+          ),
+        ],
+      ),
       floatingActionButton: FloatingActionButton(
         onPressed: () => _openCreateForm(context),
         child: const Icon(Icons.add),
@@ -32,7 +43,19 @@ class TaskListScreen extends StatelessWidget {
         TaskListStatus.loading => const Center(
           child: CircularProgressIndicator(),
         ),
-        TaskListStatus.empty => const Center(child: Text('No hay tareas')),
+        TaskListStatus.empty => Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text('No hay tareas'),
+              const SizedBox(height: 16),
+              ElevatedButton(
+                onPressed: () => context.read<TaskListViewModel>().load(),
+                child: const Text('Actualizar'),
+              ),
+            ],
+          ),
+        ),
         TaskListStatus.error => Center(
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -42,7 +65,7 @@ class TaskListScreen extends StatelessWidget {
               ),
               const SizedBox(height: 16),
               ElevatedButton(
-                onPressed: viewModel.load,
+                onPressed: () => context.read<TaskListViewModel>().load(),
                 child: const Text('Reintentar'),
               ),
             ],
@@ -58,17 +81,21 @@ class TaskListScreen extends StatelessWidget {
               ),
             ),
             Expanded(
-              child: ListView.builder(
-                itemCount: viewModel.tasks.length,
-                itemBuilder: (context, index) {
-                  final task = viewModel.tasks[index];
-                  return TaskCard(
-                    key: ValueKey(task.id),
-                    task: task,
-                    onTap: () => context.push('/task/${task.id}'),
-                    onToggle: () => viewModel.toggle(task.id),
-                  );
-                },
+              child: RefreshIndicator(
+                onRefresh: () => context.read<TaskListViewModel>().load(),
+                child: ListView.builder(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  itemCount: viewModel.tasks.length,
+                  itemBuilder: (context, index) {
+                    final task = viewModel.tasks[index];
+                    return TaskCard(
+                      key: ValueKey(task.id),
+                      task: task,
+                      onTap: () => context.push('/task/${task.id}'),
+                      onToggle: () => viewModel.toggle(task.id),
+                    );
+                  },
+                ),
               ),
             ),
           ],

@@ -21,6 +21,7 @@ class TaskListViewModel extends ChangeNotifier {
   final Set<int> _completedTodayIds = <int>{};
   String? _errorMessage;
   bool _isSaving = false;
+  bool _isLoading = false;
 
   TaskListStatus get status => _status;
   List<Task> get tasks => _tasks;
@@ -30,6 +31,8 @@ class TaskListViewModel extends ChangeNotifier {
   int get completedToday => _completedTodayIds.length;
 
   Future<void> load() async {
+    if (_isLoading) return;
+    _isLoading = true;
     _status = TaskListStatus.loading;
     _errorMessage = null;
     notifyListeners();
@@ -37,11 +40,15 @@ class TaskListViewModel extends ChangeNotifier {
       final result = await _repository.getTasks();
       _tasks = List.of(result);
       _status = _tasks.isEmpty ? TaskListStatus.empty : TaskListStatus.loaded;
-    } catch (_) {
+    } catch (error) {
+      _tasks = const [];
       _status = TaskListStatus.error;
       _errorMessage = _loadErrorMessage;
+      debugPrint('Error al cargar tareas: $error');
+    } finally {
+      _isLoading = false;
+      notifyListeners();
     }
-    notifyListeners();
   }
 
   Future<bool> addTask(String title) async {
