@@ -68,6 +68,8 @@ class TaskDetailScreen extends StatelessWidget {
                 Text('Prioridad: ${task.priority}'),
                 const SizedBox(height: 8),
                 Text('Estado: $statusLabel'),
+                const SizedBox(height: 8),
+                Text('Usuario: ${task.userId}'),
                 const SizedBox(height: 24),
                 FilledButton(
                   onPressed: () => viewModel.toggle(task.id),

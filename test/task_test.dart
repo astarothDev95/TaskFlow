@@ -75,6 +75,40 @@ void main() {
     },
   );
 
+  test('Task defaults userId to 1', () {
+    const task = Task(id: 1, title: 'Comprar pan');
+
+    expect(task.userId, 1);
+  });
+
+  test('Task.fromJson maps userId when provided', () {
+    final task = Task.fromJson({
+      'id': 12,
+      'userId': 3,
+      'title': 'Preparar la entrega',
+      'completed': false,
+    });
+
+    expect(task.userId, 3);
+  });
+
+  test('Task.fromJson falls back userId to 1 when absent or not an int', () {
+    final absent = Task.fromJson({
+      'id': 13,
+      'title': 'Hacer la compra',
+      'completed': false,
+    });
+    final wrongType = Task.fromJson({
+      'id': 14,
+      'userId': 'tres',
+      'title': 'Hacer la compra',
+      'completed': false,
+    });
+
+    expect(absent.userId, 1);
+    expect(wrongType.userId, 1);
+  });
+
   test('Task.copyWith updates description and priority', () {
     const task = Task(
       id: 1,
@@ -93,5 +127,15 @@ void main() {
     expect(updated.description, 'Ir al supermercado');
     expect(updated.priority, 'Alta');
     expect(updated.completed, isFalse);
+  });
+
+  test('Task.copyWith updates userId and keeps it when omitted', () {
+    const task = Task(id: 1, title: 'Comprar pan', userId: 2);
+
+    final updated = task.copyWith(userId: 5);
+    final kept = task.copyWith(title: 'Comprar leche');
+
+    expect(updated.userId, 5);
+    expect(kept.userId, 2);
   });
 }

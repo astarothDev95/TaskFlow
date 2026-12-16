@@ -127,6 +127,20 @@ void main() {
     expect(find.text('Repasar widgets'), findsOneWidget);
   });
 
+  testWidgets('detail shows the task user id', (WidgetTester tester) async {
+    final api = FakeTaskApiService(
+      () async => [
+        {'id': 1, 'userId': 3, 'title': 'Estudiar Flutter', 'completed': false},
+      ],
+    );
+    await tester.pumpWidget(TaskFlowApp(repository: TaskRepository(api)));
+    await tester.pumpAndSettle();
+
+    await openTask(tester, 'Estudiar Flutter');
+
+    expect(find.text('Usuario: 3'), findsOneWidget);
+  });
+
   testWidgets('detail shows default priority and hides empty description', (
     WidgetTester tester,
   ) async {

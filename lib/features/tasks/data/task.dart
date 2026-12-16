@@ -5,6 +5,7 @@ class Task {
     this.description = '',
     this.priority = 'Media',
     this.completed = false,
+    this.userId = 1,
   });
 
   factory Task.fromJson(Map<String, dynamic> json) {
@@ -18,6 +19,7 @@ class Task {
           ? json['priority'] as String
           : 'Media',
       completed: json['completed'] as bool? ?? false,
+      userId: json['userId'] is int ? json['userId'] as int : 1,
     );
   }
 
@@ -26,6 +28,7 @@ class Task {
   final String description;
   final String priority;
   final bool completed;
+  final int userId;
 
   Task copyWith({
     int? id,
@@ -33,6 +36,7 @@ class Task {
     String? description,
     String? priority,
     bool? completed,
+    int? userId,
   }) {
     return Task(
       id: id ?? this.id,
@@ -40,6 +44,7 @@ class Task {
       description: description ?? this.description,
       priority: priority ?? this.priority,
       completed: completed ?? this.completed,
+      userId: userId ?? this.userId,
     );
   }
 }
