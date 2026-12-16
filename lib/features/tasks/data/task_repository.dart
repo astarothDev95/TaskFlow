@@ -10,4 +10,9 @@ class TaskRepository {
     final json = await _apiService.fetchTasks();
     return json.map(Task.fromJson).toList();
   }
+
+  Future<Task> createTask(String title) async {
+    final json = await _apiService.createTask(title);
+    return Task.fromJson(json);
+  }
 }

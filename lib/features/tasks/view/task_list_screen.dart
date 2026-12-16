@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../data/task_repository.dart';
 import '../viewmodel/task_list_viewmodel.dart';
+import 'task_form_screen.dart';
 
 class TaskListScreen extends StatefulWidget {
   const TaskListScreen({super.key, required this.repository});
@@ -28,10 +29,28 @@ class _TaskListScreenState extends State<TaskListScreen> {
     super.dispose();
   }
 
+  Future<void> _openCreateForm() async {
+    final created = await Navigator.of(context).push<bool>(
+      MaterialPageRoute<bool>(
+        builder: (_) => TaskFormScreen(viewModel: _viewModel),
+      ),
+    );
+    if (!mounted || created != true) {
+      return;
+    }
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(content: Text('Tarea creada')),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('TaskFlow')),
+      floatingActionButton: FloatingActionButton(
+        onPressed: _openCreateForm,
+        child: const Icon(Icons.add),
+      ),
       body: ListenableBuilder(
         listenable: _viewModel,
         builder: (context, _) {
