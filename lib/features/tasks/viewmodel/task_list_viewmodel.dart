@@ -2,8 +2,8 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
-import '../data/task.dart';
 import '../data/task_repository.dart';
+import '../domain/task.dart';
 
 enum TaskListStatus { loading, loaded, empty, error }
 

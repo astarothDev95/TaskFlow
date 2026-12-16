@@ -1,4 +1,4 @@
-import 'task.dart';
+import '../domain/task.dart';
 import 'task_api_service.dart';
 
 class TaskRepository {

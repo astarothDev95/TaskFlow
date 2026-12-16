@@ -1,12 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
 
 import '../viewmodel/task_list_viewmodel.dart';
 
 class TaskFormScreen extends StatefulWidget {
-  const TaskFormScreen({super.key, required this.viewModel});
-
-  final TaskListViewModel viewModel;
+  const TaskFormScreen({super.key});
 
   @override
   State<TaskFormScreen> createState() => _TaskFormScreenState();
@@ -40,7 +39,8 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     if (!_formKey.currentState!.validate()) {
       return;
     }
-    final saved = await widget.viewModel.addTask(_titleController.text);
+    final viewModel = context.read<TaskListViewModel>();
+    final saved = await viewModel.addTask(_titleController.text);
     if (!mounted) {
       return;
     }
@@ -49,9 +49,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            widget.viewModel.errorMessage ?? 'No se pudo crear la tarea',
-          ),
+          content: Text(viewModel.errorMessage ?? 'No se pudo crear la tarea'),
         ),
       );
     }
@@ -59,42 +57,38 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
 
   @override
   Widget build(BuildContext context) {
-    return ListenableBuilder(
-      listenable: widget.viewModel,
-      builder: (context, _) {
-        final isSaving = widget.viewModel.isSaving;
-        return Scaffold(
-          appBar: AppBar(title: const Text('Nueva tarea')),
-          body: Padding(
-            padding: const EdgeInsets.all(16),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextFormField(
-                    controller: _titleController,
-                    decoration: const InputDecoration(labelText: 'Título'),
-                    textInputAction: TextInputAction.done,
-                    validator: _validateTitle,
-                  ),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    onPressed: isSaving ? null : _submit,
-                    child: isSaving
-                        ? const SizedBox(
-                            height: 20,
-                            width: 20,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Text('Guardar'),
-                  ),
-                ],
+    final isSaving = context.watch<TaskListViewModel>().isSaving;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Nueva tarea')),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Form(
+          key: _formKey,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              TextFormField(
+                controller: _titleController,
+                decoration: const InputDecoration(labelText: 'Título'),
+                textInputAction: TextInputAction.done,
+                validator: _validateTitle,
               ),
-            ),
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: isSaving ? null : _submit,
+                child: isSaving
+                    ? const SizedBox(
+                        height: 20,
+                        width: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Text('Guardar'),
+              ),
+            ],
           ),
-        );
-      },
+        ),
+      ),
     );
   }
 }

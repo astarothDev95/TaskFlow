@@ -5,7 +5,8 @@ import 'package:taskflow/features/tasks/data/task_api_service.dart';
 import 'package:taskflow/features/tasks/data/task_repository.dart';
 import 'package:taskflow/features/tasks/view/task_card.dart';
 import 'package:taskflow/features/tasks/viewmodel/task_list_viewmodel.dart';
-import 'package:taskflow/main.dart';
+
+import 'support/test_app.dart';
 
 class FakeTaskApiService extends TaskApiService {
   FakeTaskApiService({this.onFetch, this.onCreate});
@@ -51,7 +52,7 @@ Future<void> pumpApp(
     onFetch: onFetch ?? () async => sampleJson(),
     onCreate: onCreate,
   );
-  await tester.pumpWidget(TaskFlowApp(repository: TaskRepository(api)));
+  await tester.pumpWidget(buildTestApp(api));
   await tester.pumpAndSettle();
 }
 

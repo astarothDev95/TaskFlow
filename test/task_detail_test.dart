@@ -3,9 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:taskflow/features/tasks/data/task_api_service.dart';
-import 'package:taskflow/features/tasks/data/task_repository.dart';
 import 'package:taskflow/features/tasks/view/task_card.dart';
-import 'package:taskflow/main.dart';
+
+import 'support/test_app.dart';
 
 class FakeTaskApiService extends TaskApiService {
   FakeTaskApiService(this.onFetch);
@@ -24,7 +24,7 @@ List<Map<String, dynamic>> sampleJson() => [
 
 Future<void> pumpApp(WidgetTester tester) async {
   final api = FakeTaskApiService(() async => sampleJson());
-  await tester.pumpWidget(TaskFlowApp(repository: TaskRepository(api)));
+  await tester.pumpWidget(buildTestApp(api));
   await tester.pumpAndSettle();
 }
 
@@ -118,7 +118,7 @@ void main() {
         },
       ],
     );
-    await tester.pumpWidget(TaskFlowApp(repository: TaskRepository(api)));
+    await tester.pumpWidget(buildTestApp(api));
     await tester.pumpAndSettle();
 
     await openTask(tester, 'Estudiar Flutter');
@@ -133,7 +133,7 @@ void main() {
         {'id': 1, 'userId': 3, 'title': 'Estudiar Flutter', 'completed': false},
       ],
     );
-    await tester.pumpWidget(TaskFlowApp(repository: TaskRepository(api)));
+    await tester.pumpWidget(buildTestApp(api));
     await tester.pumpAndSettle();
 
     await openTask(tester, 'Estudiar Flutter');

@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:taskflow/features/tasks/data/task_api_service.dart';
-import 'package:taskflow/features/tasks/data/task_repository.dart';
 import 'package:taskflow/features/tasks/view/task_card.dart';
-import 'package:taskflow/main.dart';
+
+import 'support/test_app.dart';
 
 class FakeTaskApiService extends TaskApiService {
   FakeTaskApiService(this.onFetch);
@@ -24,9 +24,8 @@ List<Map<String, dynamic>> sampleJson() => [
 void main() {
   testWidgets('shows loaded tasks from the API', (WidgetTester tester) async {
     final api = FakeTaskApiService(() async => sampleJson());
-    final repository = TaskRepository(api);
 
-    await tester.pumpWidget(TaskFlowApp(repository: repository));
+    await tester.pumpWidget(buildTestApp(api));
     await tester.pumpAndSettle();
 
     expect(find.text('TaskFlow'), findsOneWidget);
@@ -40,7 +39,7 @@ void main() {
     WidgetTester tester,
   ) async {
     final api = FakeTaskApiService(() async => sampleJson());
-    await tester.pumpWidget(TaskFlowApp(repository: TaskRepository(api)));
+    await tester.pumpWidget(buildTestApp(api));
     await tester.pumpAndSettle();
 
     final cards = tester.widgetList<TaskCard>(find.byType(TaskCard));
@@ -53,9 +52,8 @@ void main() {
     WidgetTester tester,
   ) async {
     final api = FakeTaskApiService(() async => []);
-    final repository = TaskRepository(api);
 
-    await tester.pumpWidget(TaskFlowApp(repository: repository));
+    await tester.pumpWidget(buildTestApp(api));
     await tester.pumpAndSettle();
 
     expect(find.text('No hay tareas'), findsOneWidget);
@@ -66,9 +64,8 @@ void main() {
     WidgetTester tester,
   ) async {
     final api = FakeTaskApiService(() async => throw Exception('network down'));
-    final repository = TaskRepository(api);
 
-    await tester.pumpWidget(TaskFlowApp(repository: repository));
+    await tester.pumpWidget(buildTestApp(api));
     await tester.pumpAndSettle();
 
     expect(find.text('No se pudieron cargar las tareas'), findsOneWidget);
@@ -85,9 +82,8 @@ void main() {
       }
       return sampleJson();
     });
-    final repository = TaskRepository(api);
 
-    await tester.pumpWidget(TaskFlowApp(repository: repository));
+    await tester.pumpWidget(buildTestApp(api));
     await tester.pumpAndSettle();
 
     expect(find.text('Reintentar'), findsOneWidget);
@@ -104,9 +100,8 @@ void main() {
     WidgetTester tester,
   ) async {
     final api = FakeTaskApiService(() async => sampleJson());
-    final repository = TaskRepository(api);
 
-    await tester.pumpWidget(TaskFlowApp(repository: repository));
+    await tester.pumpWidget(buildTestApp(api));
     await tester.pumpAndSettle();
 
     final firstCard = find.byType(TaskCard).first;

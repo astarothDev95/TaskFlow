@@ -1,6 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:taskflow/features/tasks/data/task.dart';
+import 'package:taskflow/features/tasks/domain/task.dart';
 
 void main() {
   test('Task.fromJson maps id, title and completed', () {

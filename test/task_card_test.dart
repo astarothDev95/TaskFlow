@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:taskflow/features/tasks/data/task.dart';
+import 'package:taskflow/features/tasks/domain/task.dart';
 import 'package:taskflow/features/tasks/view/task_card.dart';
 
 Widget wrap(Widget child) => MaterialApp(home: Scaffold(body: child));

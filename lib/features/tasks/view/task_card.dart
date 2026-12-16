@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../data/task.dart';
+import '../domain/task.dart';
 
 class TaskCard extends StatelessWidget {
   const TaskCard({super.key, required this.task, this.onTap, this.onToggle});

@@ -56,6 +56,26 @@ contrato anterior. JSONPlaceholder ya proporciona `userId` en cada tarea y no
 ofrece `description` ni `priority`; el modelo usa valores por defecto para
 esos campos.
 
+## Arquitectura
+
+La aplicación sigue MVVM y se organiza por funcionalidades:
+
+- `lib/app/taskflow_app.dart`: aplicación y rutas de `go_router`.
+- `lib/core/app_theme.dart`: tema visual compartido.
+- `lib/features/tasks/domain/task.dart`: modelo `Task`.
+- `lib/features/tasks/data/`: `TaskApiService` (HTTP con dio) y
+  `TaskRepository`, que expone las operaciones sobre tareas.
+- `lib/features/tasks/viewmodel/task_list_viewmodel.dart`:
+  `TaskListViewModel` (`ChangeNotifier`) con el estado de la lista, el panel
+  de resumen, la creación y el cambio de estado.
+- `lib/features/tasks/view/`: pantallas y widgets que leen o llaman al
+  ViewModel con `context.watch` y `context.read`.
+
+`lib/main.dart` configura `MultiProvider` con `Provider<TaskApiService>`,
+`Provider<TaskRepository>` y `ChangeNotifierProvider<TaskListViewModel>`.
+La lista, el detalle y el formulario comparten la misma instancia del
+ViewModel, por lo que cualquier cambio se refleja en todas las pantallas.
+
 ## Cómo ejecutar
 
 ```bash
