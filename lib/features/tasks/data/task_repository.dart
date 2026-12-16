@@ -23,4 +23,20 @@ class TaskRepository {
     );
     return Task.fromJson(json);
   }
+
+  Future<void> updateTask(Task task) async {
+    if (task.id > _maxRemoteTodoId) {
+      return;
+    }
+    await _apiService.updateTask(task);
+  }
+
+  Future<void> deleteTask(int id) async {
+    if (id > _maxRemoteTodoId) {
+      return;
+    }
+    await _apiService.deleteTask(id);
+  }
+
+  static const int _maxRemoteTodoId = 200;
 }

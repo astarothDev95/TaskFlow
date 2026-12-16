@@ -29,8 +29,9 @@ userId (entero que identifica al usuario de prueba).
 ### Pantallas previstas
 
 Lista: tarjetas de tareas y acción para crear.
-Detalle: información completa y futuras acciones de editar o eliminar.
-Formulario: campos de título, descripción y prioridad.
+Detalle: información completa y acciones para cambiar estado, editar y eliminar.
+Formulario: campos de título, descripción y prioridad; se reutiliza para
+crear (`/new`) y editar (`/task/:id/edit`).
 
 ### Requisitos no funcionales
 
@@ -65,8 +66,6 @@ TaskFlow usa JSONPlaceholder por HTTPS:
   `priority` queda en `Media`, `completed` queda en `false` si no es booleano
   y `userId` queda en `1` si no llega. JSONPlaceholder no envía descripción ni
   prioridad.
-- Marcar una tarea como completada es local: solo cambia la copia en memoria
-  de la app y se pierde al reiniciar; la API no guarda ese cambio.
 - La carga sigue la cadena `main.dart` → `TaskListViewModel.load()` →
   `TaskRepository.getTasks()` → `TaskApiService.fetchTasks()` (Dio) →
   `Task.fromJson` → `notifyListeners()`. La consola registra
@@ -76,10 +75,38 @@ TaskFlow usa JSONPlaceholder por HTTPS:
   `TaskApiService.createTask()` (POST a `/todos`). El cuerpo JSON incluye
   `title`, `description`, `priority`, `completed` y `userId`.
 
+## Operaciones CRUD (sesión 10)
+
+JSONPlaceholder simula las escrituras: acepta `POST`, `PATCH` y `DELETE` y
+responde como si guardara, pero una consulta posterior devuelve los datos
+originales. Por eso, tras una respuesta correcta, la lista del
+`TaskListViewModel` es la fuente local de verdad y refleja el cambio en la
+lista, el detalle y el panel de resumen.
+
+- `POST /todos`: crea una tarea con `title`, `description`, `priority`,
+  `completed` y `userId`; descripción y prioridad quedan locales.
+- `PATCH /todos/:id`: guarda el título editado y el estado `completed`
+  (`title` y `completed`); la descripción y la prioridad editadas se
+  conservan en la lista local. Marcar o desmarcar una tarea como completada
+  también usa este `PATCH`.
+- `DELETE /todos/:id`: elimina la tarea después de confirmar el diálogo
+  `¿Eliminar esta tarea?` (`Cancelar`/`Eliminar`).
+- Editar reutiliza el formulario en `/task/:id/edit`, precargado y con las
+  mismas validaciones que crear; el detalle ofrece `Editar tarea` y
+  `Eliminar tarea`.
+- Todas las operaciones muestran un `SnackBar` de éxito o error solo después
+  de `await`; si la API falla, la lista y el detalle no cambian.
+- Las tareas creadas localmente reciben un id local que no existe en el
+  servidor; para ellas, editar, cambiar el estado o eliminar se resuelve en
+  la lista local sin enviar la escritura a la API (también se omiten ids
+  mayores que 200). Así funcionan sin error aunque JSONPlaceholder no las
+  conozca, y desaparecen al recargar la lista desde el servidor.
+
 ## Formulario y validaciones
 
-La pantalla `Nueva tarea` (`/new`) usa un `Form` con `GlobalKey<FormState>`
-y controladores liberados en `dispose()`. Antes de guardar se validan:
+La pantalla de formulario (`/new` para crear y `/task/:id/edit` para editar)
+usa un `Form` con `GlobalKey<FormState>` y controladores liberados en
+`dispose()`. Antes de guardar se validan:
 
 - **Título**: obligatorio (`El título es obligatorio`), mínimo 3 caracteres
   (`Mínimo 3 caracteres`) y máximo 80 (`Máximo 80 caracteres`).
@@ -90,9 +117,10 @@ y controladores liberados en `dispose()`. Antes de guardar se validan:
   para guardar.
 
 El título y la descripción se recortan con `trim()` antes de enviarlos,
-conservando el mismo valor en el ViewModel y en el cuerpo del POST. Mientras
-se guarda, el botón `Guardar` muestra un indicador y queda deshabilitado;
-`Cancelar` vuelve al listado sin crear la tarea ni mostrar mensajes.
+conservando el mismo valor en el ViewModel y en el cuerpo de la petición.
+Mientras se guarda, el botón `Guardar` muestra un indicador y queda
+deshabilitado; `Cancelar` vuelve a la pantalla anterior sin guardar ni
+mostrar mensajes.
 
 ## Arquitectura
 
@@ -106,7 +134,8 @@ La aplicación sigue MVVM y se organiza por funcionalidades:
 - `lib/features/tasks/viewmodel/task_list_viewmodel.dart`:
   `TaskListViewModel` (`ChangeNotifier`) con el estado de la lista
   (`TaskListStatus`: `loading`, `loaded`, `empty`, `error`), el panel de
-  resumen, la creación y el cambio de estado. `load()` evita solicitudes
+  resumen, la creación, la edición, la eliminación y el cambio de estado.
+  `load()` evita solicitudes
   simultáneas, limpia `errorMessage` antes de cada intento y guarda un
   mensaje comprensible mientras deja el detalle técnico en la consola con
   `debugPrint`.

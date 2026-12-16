@@ -1,6 +1,8 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart';
 
+import '../domain/task.dart';
+
 class TaskApiService {
   static const int userId = 2;
 
@@ -46,5 +48,18 @@ class TaskApiService {
       },
     );
     return Map<String, dynamic>.from(response.data as Map);
+  }
+
+  Future<void> updateTask(Task task) async {
+    final response = await _dio.patch<dynamic>(
+      '/todos/${task.id}',
+      data: {'title': task.title, 'completed': task.completed},
+    );
+    debugPrint('PATCH /todos/${task.id} → HTTP ${response.statusCode}');
+  }
+
+  Future<void> deleteTask(int id) async {
+    final response = await _dio.delete<dynamic>('/todos/$id');
+    debugPrint('DELETE /todos/$id → HTTP ${response.statusCode}');
   }
 }

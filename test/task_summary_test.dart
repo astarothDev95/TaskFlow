@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:taskflow/features/tasks/data/task_api_service.dart';
 import 'package:taskflow/features/tasks/data/task_repository.dart';
+import 'package:taskflow/features/tasks/domain/task.dart';
 import 'package:taskflow/features/tasks/view/task_card.dart';
 import 'package:taskflow/features/tasks/viewmodel/task_list_viewmodel.dart';
 
@@ -29,6 +30,12 @@ class FakeTaskApiService extends TaskApiService {
     }
     return onCreate!(title);
   }
+
+  @override
+  Future<void> updateTask(Task task) async {}
+
+  @override
+  Future<void> deleteTask(int id) async {}
 }
 
 List<Map<String, dynamic>> sampleJson() => [
@@ -87,7 +94,7 @@ void main() {
       () async {
         final viewModel = await loadViewModel(() async => sampleJson());
 
-        viewModel.toggle(1);
+        await viewModel.toggle(1);
 
         expect(viewModel.pendingCount, 1);
         expect(viewModel.completedToday, 1);
@@ -97,13 +104,13 @@ void main() {
     test('un-marking reverses completion and never goes negative', () async {
       final viewModel = await loadViewModel(() async => sampleJson());
 
-      viewModel.toggle(1);
-      viewModel.toggle(1);
+      await viewModel.toggle(1);
+      await viewModel.toggle(1);
       expect(viewModel.pendingCount, 2);
       expect(viewModel.completedToday, 0);
 
       // Un-marking a task that was already completed by the API.
-      viewModel.toggle(2);
+      await viewModel.toggle(2);
       expect(viewModel.pendingCount, 3);
       expect(viewModel.completedToday, 0);
     });

@@ -27,6 +27,16 @@ class FakeTaskRepository implements TaskRepository {
   }) {
     throw UnimplementedError();
   }
+
+  @override
+  Future<void> updateTask(Task task) async {
+    throw UnimplementedError();
+  }
+
+  @override
+  Future<void> deleteTask(int id) async {
+    throw UnimplementedError();
+  }
 }
 
 void main() {

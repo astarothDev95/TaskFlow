@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
 import 'package:taskflow/features/tasks/data/task_api_service.dart';
+import 'package:taskflow/features/tasks/domain/task.dart';
 import 'package:taskflow/features/tasks/view/task_card.dart';
 
 import 'support/test_app.dart';
@@ -14,6 +15,12 @@ class FakeTaskApiService extends TaskApiService {
 
   @override
   Future<List<Map<String, dynamic>>> fetchTasks() => onFetch();
+
+  @override
+  Future<void> updateTask(Task task) async {}
+
+  @override
+  Future<void> deleteTask(int id) async {}
 }
 
 List<Map<String, dynamic>> sampleJson() => [

@@ -12,13 +12,17 @@ class TaskListViewModel extends ChangeNotifier {
 
   static const String _loadErrorMessage = 'No se pudieron cargar las tareas';
   static const String _createErrorMessage = 'No se pudo crear la tarea';
+  static const String _updateErrorMessage = 'No se pudo actualizar la tarea';
+  static const String _deleteErrorMessage = 'No se pudo eliminar la tarea';
   static const int dailyGoal = 5;
+  static const int _maxRemoteTodoId = 200;
 
   final TaskRepository _repository;
 
   TaskListStatus _status = TaskListStatus.loading;
   List<Task> _tasks = const [];
   final Set<int> _completedTodayIds = <int>{};
+  final Set<int> _localTaskIds = <int>{};
   String? _errorMessage;
   bool _isSaving = false;
   bool _isLoading = false;
@@ -39,9 +43,11 @@ class TaskListViewModel extends ChangeNotifier {
     try {
       final result = await _repository.getTasks();
       _tasks = List.of(result);
+      _localTaskIds.clear();
       _status = _tasks.isEmpty ? TaskListStatus.empty : TaskListStatus.loaded;
     } catch (error) {
       _tasks = const [];
+      _localTaskIds.clear();
       _status = TaskListStatus.error;
       _errorMessage = _loadErrorMessage;
       debugPrint('Error al cargar tareas: $error');
@@ -80,6 +86,7 @@ class TaskListViewModel extends ChangeNotifier {
         priority: normalizedPriority,
         completed: false,
       );
+      _localTaskIds.add(task.id);
       _tasks = [task, ..._tasks];
       _status = TaskListStatus.loaded;
       return true;
@@ -92,21 +99,75 @@ class TaskListViewModel extends ChangeNotifier {
     }
   }
 
-  void toggle(int id) {
-    _tasks = [
-      for (final task in _tasks)
-        if (task.id == id) _toggleTask(task) else task,
-    ];
+  Future<bool> updateTask(Task task) async {
+    _isSaving = true;
+    _errorMessage = null;
     notifyListeners();
+    try {
+      if (!_isLocalOnly(task.id)) {
+        await _repository.updateTask(task);
+      }
+      _tasks = [
+        for (final item in _tasks)
+          if (item.id == task.id) task else item,
+      ];
+      return true;
+    } catch (_) {
+      _errorMessage = _updateErrorMessage;
+      return false;
+    } finally {
+      _isSaving = false;
+      notifyListeners();
+    }
   }
 
-  Task _toggleTask(Task task) {
-    final toggled = task.copyWith(completed: !task.completed);
-    if (toggled.completed) {
-      _completedTodayIds.add(task.id);
-    } else {
-      _completedTodayIds.remove(task.id);
+  Future<bool> deleteTask(int id) async {
+    _isSaving = true;
+    _errorMessage = null;
+    notifyListeners();
+    try {
+      if (!_isLocalOnly(id)) {
+        await _repository.deleteTask(id);
+      }
+      _localTaskIds.remove(id);
+      _completedTodayIds.remove(id);
+      _tasks = _tasks.where((task) => task.id != id).toList();
+      _status = _tasks.isEmpty ? TaskListStatus.empty : TaskListStatus.loaded;
+      return true;
+    } catch (_) {
+      _errorMessage = _deleteErrorMessage;
+      return false;
+    } finally {
+      _isSaving = false;
+      notifyListeners();
     }
-    return toggled;
   }
+
+  Future<bool> toggle(int id) async {
+    Task? target;
+    for (final task in _tasks) {
+      if (task.id == id) {
+        target = task;
+        break;
+      }
+    }
+    if (target == null) {
+      return false;
+    }
+    final updated = target.copyWith(completed: !target.completed);
+    final ok = await updateTask(updated);
+    if (!ok) {
+      return false;
+    }
+    if (updated.completed) {
+      _completedTodayIds.add(id);
+    } else {
+      _completedTodayIds.remove(id);
+    }
+    notifyListeners();
+    return true;
+  }
+
+  bool _isLocalOnly(int id) =>
+      _localTaskIds.contains(id) || id > _maxRemoteTodoId;
 }

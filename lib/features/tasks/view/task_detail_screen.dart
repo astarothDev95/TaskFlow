@@ -23,6 +23,79 @@ class TaskDetailScreen extends StatelessWidget {
     return null;
   }
 
+  Future<void> _editTask(BuildContext context, Task task) async {
+    final updated = await context.push<bool>('/task/${task.id}/edit');
+    if (!context.mounted || updated != true) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Tarea actualizada')));
+  }
+
+  Future<void> _toggleTask(BuildContext context, int id) async {
+    final viewModel = context.read<TaskListViewModel>();
+    final ok = await viewModel.toggle(id);
+    if (!context.mounted) {
+      return;
+    }
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(
+            ok
+                ? 'Tarea actualizada'
+                : viewModel.errorMessage ?? 'No se pudo actualizar la tarea',
+          ),
+        ),
+      );
+  }
+
+  Future<void> _deleteTask(BuildContext context, Task task) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => AlertDialog(
+        title: const Text('Eliminar tarea'),
+        content: const Text('¿Eliminar esta tarea?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext, false),
+            child: const Text('Cancelar'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, true),
+            child: const Text('Eliminar'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !context.mounted) {
+      return;
+    }
+    final viewModel = context.read<TaskListViewModel>();
+    final ok = await viewModel.deleteTask(task.id);
+    if (!context.mounted) {
+      return;
+    }
+    if (ok) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(const SnackBar(content: Text('Tarea eliminada')));
+      context.pop();
+    } else {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            content: Text(
+              viewModel.errorMessage ?? 'No se pudo eliminar la tarea',
+            ),
+          ),
+        );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final viewModel = context.watch<TaskListViewModel>();
@@ -44,7 +117,7 @@ class TaskDetailScreen extends StatelessWidget {
                 ],
               ),
             )
-          : Padding(
+          : SingleChildScrollView(
               padding: const EdgeInsets.all(16),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -67,14 +140,22 @@ class TaskDetailScreen extends StatelessWidget {
                   Text('Usuario: ${task.userId}'),
                   const SizedBox(height: 24),
                   FilledButton(
-                    onPressed: () {
-                      context.read<TaskListViewModel>().toggle(task.id);
-                    },
+                    onPressed: () => _toggleTask(context, task.id),
                     child: Text(
                       task.completed
                           ? 'Marcar como pendiente'
                           : 'Marcar como completada',
                     ),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    onPressed: () => _editTask(context, task),
+                    child: const Text('Editar tarea'),
+                  ),
+                  const SizedBox(height: 12),
+                  OutlinedButton(
+                    onPressed: () => _deleteTask(context, task),
+                    child: const Text('Eliminar tarea'),
                   ),
                   const SizedBox(height: 12),
                   OutlinedButton(

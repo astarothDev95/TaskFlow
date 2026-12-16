@@ -31,6 +31,11 @@ class _TaskFlowAppState extends State<TaskFlowApp> {
           builder: (context, state) =>
               TaskDetailScreen(taskId: state.pathParameters['id']!),
         ),
+        GoRoute(
+          path: '/task/:id/edit',
+          builder: (context, state) =>
+              TaskFormScreen(taskId: state.pathParameters['id']!),
+        ),
       ],
     );
   }

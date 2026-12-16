@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:taskflow/features/tasks/data/task_api_service.dart';
+import 'package:taskflow/features/tasks/domain/task.dart';
 
 class _FakeAdapter implements HttpClientAdapter {
   _FakeAdapter(this.handler);
@@ -166,6 +167,68 @@ void main() {
         'completed': false,
         'userId': TaskApiService.userId,
       });
+    });
+  });
+
+  group('TaskApiService.updateTask', () {
+    test('sends a PATCH with title and completed', () async {
+      final adapter = _FakeAdapter(
+        (_) async => jsonBody({
+          'id': 7,
+          'title': 'Título actualizado',
+          'completed': true,
+        }),
+      );
+      final service = _buildService(adapter);
+
+      await service.updateTask(
+        const Task(
+          id: 7,
+          title: 'Título actualizado',
+          description: 'Solo local',
+          priority: 'Alta',
+          completed: true,
+        ),
+      );
+
+      final request = adapter.requests.single;
+      expect(request.method, 'PATCH');
+      expect(request.path, '/todos/7');
+      expect(request.data, {'title': 'Título actualizado', 'completed': true});
+    });
+
+    test('propagates a server failure', () async {
+      final adapter = _FakeAdapter(
+        (_) async => ResponseBody.fromString('error', 500),
+      );
+      final service = _buildService(adapter);
+
+      await expectLater(
+        service.updateTask(const Task(id: 7, title: 'Título actualizado')),
+        throwsA(isA<DioException>()),
+      );
+    });
+  });
+
+  group('TaskApiService.deleteTask', () {
+    test('sends a DELETE to /todos/:id', () async {
+      final adapter = _FakeAdapter((_) async => jsonBody({}));
+      final service = _buildService(adapter);
+
+      await service.deleteTask(7);
+
+      final request = adapter.requests.single;
+      expect(request.method, 'DELETE');
+      expect(request.path, '/todos/7');
+    });
+
+    test('propagates a server failure', () async {
+      final adapter = _FakeAdapter(
+        (_) async => ResponseBody.fromString('error', 500),
+      );
+      final service = _buildService(adapter);
+
+      await expectLater(service.deleteTask(7), throwsA(isA<DioException>()));
     });
   });
 }
