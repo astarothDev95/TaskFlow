@@ -1,13 +1,21 @@
 import 'package:flutter/material.dart';
 
+import 'features/tasks/data/task_api_service.dart';
+import 'features/tasks/data/task_repository.dart';
 import 'features/tasks/view/task_list_screen.dart';
 
 void main() {
-  runApp(const TaskFlowApp());
+  runApp(
+    TaskFlowApp(
+      repository: TaskRepository(TaskApiService()),
+    ),
+  );
 }
 
 class TaskFlowApp extends StatelessWidget {
-  const TaskFlowApp({super.key});
+  const TaskFlowApp({super.key, required this.repository});
+
+  final TaskRepository repository;
 
   @override
   Widget build(BuildContext context) {
@@ -17,7 +25,7 @@ class TaskFlowApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
         useMaterial3: true,
       ),
-      home: const TaskListScreen(),
+      home: TaskListScreen(repository: repository),
     );
   }
 }

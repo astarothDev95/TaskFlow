@@ -1,20 +1,24 @@
 import 'package:flutter/material.dart';
 
+import '../data/task_repository.dart';
 import '../viewmodel/task_list_viewmodel.dart';
 
 class TaskListScreen extends StatefulWidget {
-  const TaskListScreen({super.key});
+  const TaskListScreen({super.key, required this.repository});
+
+  final TaskRepository repository;
 
   @override
   State<TaskListScreen> createState() => _TaskListScreenState();
 }
 
 class _TaskListScreenState extends State<TaskListScreen> {
-  final TaskListViewModel _viewModel = TaskListViewModel();
+  late final TaskListViewModel _viewModel;
 
   @override
   void initState() {
     super.initState();
+    _viewModel = TaskListViewModel(widget.repository);
     _viewModel.load();
   }
 
@@ -37,8 +41,21 @@ class _TaskListScreenState extends State<TaskListScreen> {
             case TaskListStatus.empty:
               return const Center(child: Text('No hay tareas'));
             case TaskListStatus.error:
-              return const Center(
-                child: Text('No se pudieron cargar las tareas'),
+              return Center(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      _viewModel.errorMessage ??
+                          'No se pudieron cargar las tareas',
+                    ),
+                    const SizedBox(height: 16),
+                    ElevatedButton(
+                      onPressed: _viewModel.load,
+                      child: const Text('Reintentar'),
+                    ),
+                  ],
+                ),
               );
             case TaskListStatus.loaded:
               return ListView.builder(

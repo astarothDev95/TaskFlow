@@ -6,16 +6,24 @@ import '../data/task_repository.dart';
 enum TaskListStatus { loading, loaded, empty, error }
 
 class TaskListViewModel extends ChangeNotifier {
-  final TaskRepository _repository = TaskRepository();
+  TaskListViewModel(this._repository);
+
+  static const String _loadErrorMessage =
+      'No se pudieron cargar las tareas';
+
+  final TaskRepository _repository;
 
   TaskListStatus _status = TaskListStatus.loading;
   List<Task> _tasks = const [];
+  String? _errorMessage;
 
   TaskListStatus get status => _status;
   List<Task> get tasks => _tasks;
+  String? get errorMessage => _errorMessage;
 
   Future<void> load() async {
     _status = TaskListStatus.loading;
+    _errorMessage = null;
     notifyListeners();
     try {
       final result = await _repository.getTasks();
@@ -23,6 +31,7 @@ class TaskListViewModel extends ChangeNotifier {
       _status = _tasks.isEmpty ? TaskListStatus.empty : TaskListStatus.loaded;
     } catch (_) {
       _status = TaskListStatus.error;
+      _errorMessage = _loadErrorMessage;
     }
     notifyListeners();
   }
