@@ -1,46 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
-import '../data/task_repository.dart';
 import '../viewmodel/task_list_viewmodel.dart';
-import 'task_form_screen.dart';
 
-class TaskListScreen extends StatefulWidget {
-  const TaskListScreen({super.key, required this.repository});
+class TaskListScreen extends StatelessWidget {
+  const TaskListScreen({super.key, required this.viewModel});
 
-  final TaskRepository repository;
+  final TaskListViewModel viewModel;
 
-  @override
-  State<TaskListScreen> createState() => _TaskListScreenState();
-}
-
-class _TaskListScreenState extends State<TaskListScreen> {
-  late final TaskListViewModel _viewModel;
-
-  @override
-  void initState() {
-    super.initState();
-    _viewModel = TaskListViewModel(widget.repository);
-    _viewModel.load();
-  }
-
-  @override
-  void dispose() {
-    _viewModel.dispose();
-    super.dispose();
-  }
-
-  Future<void> _openCreateForm() async {
-    final created = await Navigator.of(context).push<bool>(
-      MaterialPageRoute<bool>(
-        builder: (_) => TaskFormScreen(viewModel: _viewModel),
-      ),
-    );
-    if (!mounted || created != true) {
+  Future<void> _openCreateForm(BuildContext context) async {
+    final created = await context.push<bool>('/new');
+    if (!context.mounted || created != true) {
       return;
     }
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Tarea creada')),
-    );
+    ScaffoldMessenger.of(context)
+        .showSnackBar(const SnackBar(content: Text('Tarea creada')));
   }
 
   @override
@@ -48,13 +22,13 @@ class _TaskListScreenState extends State<TaskListScreen> {
     return Scaffold(
       appBar: AppBar(title: const Text('TaskFlow')),
       floatingActionButton: FloatingActionButton(
-        onPressed: _openCreateForm,
+        onPressed: () => _openCreateForm(context),
         child: const Icon(Icons.add),
       ),
       body: ListenableBuilder(
-        listenable: _viewModel,
+        listenable: viewModel,
         builder: (context, _) {
-          switch (_viewModel.status) {
+          switch (viewModel.status) {
             case TaskListStatus.loading:
               return const Center(child: CircularProgressIndicator());
             case TaskListStatus.empty:
@@ -65,12 +39,12 @@ class _TaskListScreenState extends State<TaskListScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     Text(
-                      _viewModel.errorMessage ??
+                      viewModel.errorMessage ??
                           'No se pudieron cargar las tareas',
                     ),
                     const SizedBox(height: 16),
                     ElevatedButton(
-                      onPressed: _viewModel.load,
+                      onPressed: viewModel.load,
                       child: const Text('Reintentar'),
                     ),
                   ],
@@ -78,20 +52,38 @@ class _TaskListScreenState extends State<TaskListScreen> {
               );
             case TaskListStatus.loaded:
               return ListView.builder(
-                itemCount: _viewModel.tasks.length,
+                itemCount: viewModel.tasks.length,
                 itemBuilder: (context, index) {
-                  final task = _viewModel.tasks[index];
+                  final task = viewModel.tasks[index];
                   return CheckboxListTile(
                     key: ValueKey(task.id),
-                    title: Text(task.title),
+                    title: _TappableTaskTitle(
+                      task.title,
+                      onTap: () => context.push('/task/${task.id}'),
+                    ),
                     value: task.completed,
-                    onChanged: (_) => _viewModel.toggle(task.id),
+                    onChanged: (_) => viewModel.toggle(task.id),
                   );
                 },
               );
           }
         },
       ),
+    );
+  }
+}
+
+/// Text that makes the task row navigate to its detail screen when tapped.
+class _TappableTaskTitle extends Text {
+  const _TappableTaskTitle(super.data, {required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: SizedBox(width: double.infinity, child: super.build(context)),
     );
   }
 }

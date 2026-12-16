@@ -20,9 +20,7 @@ class TaskApiService {
       queryParameters: const {'_limit': 20},
     );
     final data = response.data as List<dynamic>? ?? const [];
-    return [
-      for (final item in data) Map<String, dynamic>.from(item as Map),
-    ];
+    return [for (final item in data) Map<String, dynamic>.from(item as Map)];
   }
 
   Future<Map<String, dynamic>> createTask(String title) async {

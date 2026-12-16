@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 
 import '../viewmodel/task_list_viewmodel.dart';
 
@@ -44,7 +45,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
       return;
     }
     if (saved) {
-      Navigator.of(context).pop(true);
+      context.pop(true);
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

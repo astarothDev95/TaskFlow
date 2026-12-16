@@ -136,9 +136,7 @@ void main() {
       WidgetTester tester,
     ) async {
       final api = FakeTaskApiService(onFetch: () async => sampleJson());
-      await tester.pumpWidget(
-        TaskFlowApp(repository: TaskRepository(api)),
-      );
+      await tester.pumpWidget(TaskFlowApp(repository: TaskRepository(api)));
       await tester.pumpAndSettle();
 
       await openCreateForm(tester);
@@ -166,9 +164,7 @@ void main() {
         onFetch: () async => sampleJson(),
         onCreate: (title) async => createdJson(title),
       );
-      await tester.pumpWidget(
-        TaskFlowApp(repository: TaskRepository(api)),
-      );
+      await tester.pumpWidget(TaskFlowApp(repository: TaskRepository(api)));
       await tester.pumpAndSettle();
 
       await openCreateForm(tester);
@@ -185,9 +181,7 @@ void main() {
         onFetch: () async => sampleJson(),
         onCreate: (title) async => createdJson(title),
       );
-      await tester.pumpWidget(
-        TaskFlowApp(repository: TaskRepository(api)),
-      );
+      await tester.pumpWidget(TaskFlowApp(repository: TaskRepository(api)));
       await tester.pumpAndSettle();
 
       expect(find.byType(FloatingActionButton), findsOneWidget);
@@ -212,9 +206,7 @@ void main() {
         onFetch: () async => [],
         onCreate: (title) async => createdJson(title),
       );
-      await tester.pumpWidget(
-        TaskFlowApp(repository: TaskRepository(api)),
-      );
+      await tester.pumpWidget(TaskFlowApp(repository: TaskRepository(api)));
       await tester.pumpAndSettle();
       expect(find.text('No hay tareas'), findsOneWidget);
 
@@ -233,9 +225,7 @@ void main() {
         onFetch: () async => sampleJson(),
         onCreate: (_) async => throw Exception('network down'),
       );
-      await tester.pumpWidget(
-        TaskFlowApp(repository: TaskRepository(api)),
-      );
+      await tester.pumpWidget(TaskFlowApp(repository: TaskRepository(api)));
       await tester.pumpAndSettle();
 
       await openCreateForm(tester);
@@ -262,9 +252,7 @@ void main() {
         onFetch: () async => sampleJson(),
         onCreate: (_) => completer.future,
       );
-      await tester.pumpWidget(
-        TaskFlowApp(repository: TaskRepository(api)),
-      );
+      await tester.pumpWidget(TaskFlowApp(repository: TaskRepository(api)));
       await tester.pumpAndSettle();
 
       await openCreateForm(tester);

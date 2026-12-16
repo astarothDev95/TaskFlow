@@ -10,8 +10,7 @@ enum TaskListStatus { loading, loaded, empty, error }
 class TaskListViewModel extends ChangeNotifier {
   TaskListViewModel(this._repository);
 
-  static const String _loadErrorMessage =
-      'No se pudieron cargar las tareas';
+  static const String _loadErrorMessage = 'No se pudieron cargar las tareas';
   static const String _createErrorMessage = 'No se pudo crear la tarea';
 
   final TaskRepository _repository;
