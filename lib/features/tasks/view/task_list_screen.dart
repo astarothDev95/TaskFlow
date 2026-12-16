@@ -35,9 +35,10 @@ class TaskListScreen extends StatelessWidget {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
+      floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openCreateForm(context),
-        child: const Icon(Icons.add),
+        icon: const Icon(Icons.add),
+        label: const Text('Nueva tarea'),
       ),
       body: switch (viewModel.status) {
         TaskListStatus.loading => const Center(

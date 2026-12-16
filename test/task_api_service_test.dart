@@ -108,7 +108,45 @@ void main() {
   });
 
   group('TaskApiService.createTask', () {
-    test('posts the title with the configured userId', () async {
+    test(
+      'posts title, description and priority with the configured userId',
+      () async {
+        final adapter = _FakeAdapter(
+          (options) async => jsonBody({
+            'id': 201,
+            'userId': TaskApiService.userId,
+            'title': options.data['title'],
+            'description': options.data['description'],
+            'priority': options.data['priority'],
+            'completed': false,
+          }, statusCode: 201),
+        );
+        final service = _buildService(adapter);
+
+        final row = await service.createTask(
+          'Nueva tarea',
+          description: 'Revisar checklist',
+          priority: 'Alta',
+        );
+
+        final request = adapter.requests.single;
+        expect(request.method, 'POST');
+        expect(request.path, '/todos');
+        expect(request.data, {
+          'title': 'Nueva tarea',
+          'description': 'Revisar checklist',
+          'priority': 'Alta',
+          'completed': false,
+          'userId': TaskApiService.userId,
+        });
+        expect(row['title'], 'Nueva tarea');
+        expect(row['description'], 'Revisar checklist');
+        expect(row['priority'], 'Alta');
+        expect(row['userId'], TaskApiService.userId);
+      },
+    );
+
+    test('uses empty description and Media priority by default', () async {
       final adapter = _FakeAdapter(
         (options) async => jsonBody({
           'id': 201,
@@ -119,18 +157,15 @@ void main() {
       );
       final service = _buildService(adapter);
 
-      final row = await service.createTask('Nueva tarea');
+      await service.createTask('Nueva tarea');
 
-      final request = adapter.requests.single;
-      expect(request.method, 'POST');
-      expect(request.path, '/todos');
-      expect(request.data, {
+      expect(adapter.requests.single.data, {
         'title': 'Nueva tarea',
+        'description': '',
+        'priority': 'Media',
         'completed': false,
         'userId': TaskApiService.userId,
       });
-      expect(row['title'], 'Nueva tarea');
-      expect(row['userId'], TaskApiService.userId);
     });
   });
 }

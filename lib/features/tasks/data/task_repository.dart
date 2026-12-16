@@ -11,8 +11,16 @@ class TaskRepository {
     return json.map(Task.fromJson).toList();
   }
 
-  Future<Task> createTask(String title) async {
-    final json = await _apiService.createTask(title);
+  Future<Task> createTask(
+    String title, {
+    String description = '',
+    String priority = 'Media',
+  }) async {
+    final json = await _apiService.createTask(
+      title,
+      description: description,
+      priority: priority,
+    );
     return Task.fromJson(json);
   }
 }

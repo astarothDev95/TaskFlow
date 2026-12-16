@@ -30,10 +30,20 @@ class TaskApiService {
     return [for (final item in rows) Map<String, dynamic>.from(item as Map)];
   }
 
-  Future<Map<String, dynamic>> createTask(String title) async {
+  Future<Map<String, dynamic>> createTask(
+    String title, {
+    String description = '',
+    String priority = 'Media',
+  }) async {
     final response = await _dio.post<dynamic>(
       '/todos',
-      data: {'title': title, 'completed': false, 'userId': userId},
+      data: {
+        'title': title,
+        'description': description,
+        'priority': priority,
+        'completed': false,
+        'userId': userId,
+      },
     );
     return Map<String, dynamic>.from(response.data as Map);
   }

@@ -71,6 +71,28 @@ TaskFlow usa JSONPlaceholder por HTTPS:
   `TaskRepository.getTasks()` → `TaskApiService.fetchTasks()` (Dio) →
   `Task.fromJson` → `notifyListeners()`. La consola registra
   `GET /todos?userId=2 → HTTP 200` cuando la respuesta llega correctamente.
+- Al crear una tarea, el envío sigue la cadena `TaskFormScreen` →
+  `TaskListViewModel.addTask()` → `TaskRepository.createTask()` →
+  `TaskApiService.createTask()` (POST a `/todos`). El cuerpo JSON incluye
+  `title`, `description`, `priority`, `completed` y `userId`.
+
+## Formulario y validaciones
+
+La pantalla `Nueva tarea` (`/new`) usa un `Form` con `GlobalKey<FormState>`
+y controladores liberados en `dispose()`. Antes de guardar se validan:
+
+- **Título**: obligatorio (`El título es obligatorio`), mínimo 3 caracteres
+  (`Mínimo 3 caracteres`) y máximo 80 (`Máximo 80 caracteres`).
+- **Descripción**: opcional, con máximo 200 caracteres
+  (`Máximo 200 caracteres`).
+- **Prioridad**: selector con `Alta`, `Media` (valor inicial) y `Baja`.
+- **Fecha límite**: opcional mediante `showDatePicker`; no es obligatoria
+  para guardar.
+
+El título y la descripción se recortan con `trim()` antes de enviarlos,
+conservando el mismo valor en el ViewModel y en el cuerpo del POST. Mientras
+se guarda, el botón `Guardar` muestra un indicador y queda deshabilitado;
+`Cancelar` vuelve al listado sin crear la tarea ni mostrar mensajes.
 
 ## Arquitectura
 

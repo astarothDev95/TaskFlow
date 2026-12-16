@@ -17,15 +17,23 @@ class FakeTaskApiService extends TaskApiService {
   Future<Map<String, dynamic>> Function(String title)? onCreate;
   int createCalls = 0;
   final List<String> createdTitles = [];
+  final List<String> createdDescriptions = [];
+  final List<String> createdPriorities = [];
 
   @override
   Future<List<Map<String, dynamic>>> fetchTasks() async =>
       onFetch != null ? onFetch!() : [];
 
   @override
-  Future<Map<String, dynamic>> createTask(String title) async {
+  Future<Map<String, dynamic>> createTask(
+    String title, {
+    String description = '',
+    String priority = 'Media',
+  }) async {
     createCalls++;
     createdTitles.add(title);
+    createdDescriptions.add(description);
+    createdPriorities.add(priority);
     if (onCreate == null) {
       throw StateError('createTask was not expected in this test');
     }
@@ -51,8 +59,11 @@ Future<void> openCreateForm(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Finder titleField() => find.widgetWithText(TextFormField, 'Título');
+Finder descriptionField() => find.widgetWithText(TextFormField, 'Descripción');
+
 Future<void> submitTitle(WidgetTester tester, String title) async {
-  await tester.enterText(find.byType(TextFormField), title);
+  await tester.enterText(titleField(), title);
   await tester.tap(find.text('Guardar'));
   await tester.pumpAndSettle();
 }
@@ -147,18 +158,18 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('El título es obligatorio'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextFormField), 'ab');
+      await tester.enterText(titleField(), 'ab');
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
       expect(find.text('Mínimo 3 caracteres'), findsOneWidget);
 
-      await tester.enterText(find.byType(TextFormField), 'a' * 81);
+      await tester.enterText(titleField(), 'a' * 81);
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
       expect(find.text('Máximo 80 caracteres'), findsOneWidget);
 
       expect(api.createCalls, 0);
-      expect(find.byType(TextFormField), findsOneWidget);
+      expect(find.byType(TextFormField), findsNWidgets(2));
     });
 
     testWidgets('trims input before saving', (WidgetTester tester) async {
@@ -173,7 +184,13 @@ void main() {
       await submitTitle(tester, '  Nueva tarea  ');
 
       expect(api.createdTitles, ['Nueva tarea']);
-      expect(find.text('Nueva tarea'), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(TaskCard),
+          matching: find.text('Nueva tarea'),
+        ),
+        findsOneWidget,
+      );
     });
 
     testWidgets('successful create adds task on top and shows Tarea creada', (
@@ -231,7 +248,7 @@ void main() {
       await openCreateForm(tester);
       await submitTitle(tester, 'Nueva tarea');
 
-      expect(find.byType(TextFormField), findsOneWidget);
+      expect(find.byType(TextFormField), findsNWidgets(2));
       expect(find.text('Guardar'), findsOneWidget);
       expect(find.text('No se pudo crear la tarea'), findsOneWidget);
       expect(find.text('Tarea creada'), findsNothing);
@@ -240,8 +257,123 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(TaskCard), findsNWidgets(3));
-      expect(find.text('Nueva tarea'), findsNothing);
+      expect(
+        find.descendant(
+          of: find.byType(TaskCard),
+          matching: find.text('Nueva tarea'),
+        ),
+        findsNothing,
+      );
       expect(find.text('Estudiar Flutter'), findsOneWidget);
+    });
+
+    testWidgets('shows description, priority and optional date fields', (
+      WidgetTester tester,
+    ) async {
+      final api = FakeTaskApiService(onFetch: () async => sampleJson());
+      await tester.pumpWidget(buildTestApp(api));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Nueva tarea'), findsOneWidget);
+      await openCreateForm(tester);
+
+      expect(descriptionField(), findsOneWidget);
+      expect(find.byType(DropdownButtonFormField<String>), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(DropdownButtonFormField<String>),
+          matching: find.text('Media'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Fecha límite (opcional)'), findsOneWidget);
+      expect(find.text('Cancelar'), findsOneWidget);
+    });
+
+    testWidgets('submits trimmed description and selected priority', (
+      WidgetTester tester,
+    ) async {
+      final api = FakeTaskApiService(
+        onFetch: () async => sampleJson(),
+        onCreate: (title) async => createdJson(title),
+      );
+      await tester.pumpWidget(buildTestApp(api));
+      await tester.pumpAndSettle();
+
+      await openCreateForm(tester);
+      await tester.enterText(titleField(), '  Nueva tarea  ');
+      await tester.enterText(descriptionField(), '  Revisar checklist  ');
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Alta').last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+
+      expect(api.createdTitles, ['Nueva tarea']);
+      expect(api.createdDescriptions, ['Revisar checklist']);
+      expect(api.createdPriorities, ['Alta']);
+      final firstCard = tester.widget<TaskCard>(find.byType(TaskCard).first);
+      expect(firstCard.task.description, 'Revisar checklist');
+      expect(firstCard.task.priority, 'Alta');
+    });
+
+    testWidgets('shows description validation message and makes no API call', (
+      WidgetTester tester,
+    ) async {
+      final api = FakeTaskApiService(onFetch: () async => sampleJson());
+      await tester.pumpWidget(buildTestApp(api));
+      await tester.pumpAndSettle();
+
+      await openCreateForm(tester);
+      await tester.enterText(titleField(), 'Nueva tarea');
+      await tester.enterText(descriptionField(), 'a' * 201);
+      await tester.tap(find.text('Guardar'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Máximo 200 caracteres'), findsOneWidget);
+      expect(api.createCalls, 0);
+    });
+
+    testWidgets('Cancelar returns without creating or showing a message', (
+      WidgetTester tester,
+    ) async {
+      final api = FakeTaskApiService(onFetch: () async => sampleJson());
+      await tester.pumpWidget(buildTestApp(api));
+      await tester.pumpAndSettle();
+
+      await openCreateForm(tester);
+      await tester.enterText(titleField(), 'Nueva tarea');
+      await tester.tap(find.text('Cancelar'));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(TextFormField), findsNothing);
+      expect(api.createCalls, 0);
+      expect(find.text('Tarea creada'), findsNothing);
+    });
+
+    testWidgets('optional date can be picked and is not required to save', (
+      WidgetTester tester,
+    ) async {
+      final api = FakeTaskApiService(
+        onFetch: () async => sampleJson(),
+        onCreate: (title) async => createdJson(title),
+      );
+      await tester.pumpWidget(buildTestApp(api));
+      await tester.pumpAndSettle();
+
+      await openCreateForm(tester);
+      await tester.tap(find.text('Fecha límite (opcional)'));
+      await tester.pumpAndSettle();
+      expect(find.byType(DatePickerDialog), findsOneWidget);
+      await tester.tap(find.text('OK'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Fecha límite:'), findsOneWidget);
+
+      await submitTitle(tester, 'Con fecha opcional');
+
+      expect(api.createdTitles, ['Con fecha opcional']);
+      expect(find.text('Tarea creada'), findsOneWidget);
     });
 
     testWidgets('Guardar is disabled with spinner while saving', (
@@ -256,7 +388,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await openCreateForm(tester);
-      await tester.enterText(find.byType(TextFormField), 'Nueva tarea');
+      await tester.enterText(titleField(), 'Nueva tarea');
       await tester.tap(find.text('Guardar'));
       await tester.pump();
 

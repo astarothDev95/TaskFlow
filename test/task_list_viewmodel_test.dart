@@ -20,7 +20,11 @@ class FakeTaskRepository implements TaskRepository {
   }
 
   @override
-  Future<Task> createTask(String title) {
+  Future<Task> createTask(
+    String title, {
+    String description = '',
+    String priority = 'Media',
+  }) {
     throw UnimplementedError();
   }
 }

@@ -7,6 +7,8 @@ import '../viewmodel/task_list_viewmodel.dart';
 class TaskFormScreen extends StatefulWidget {
   const TaskFormScreen({super.key});
 
+  static const List<String> priorities = ['Alta', 'Media', 'Baja'];
+
   @override
   State<TaskFormScreen> createState() => _TaskFormScreenState();
 }
@@ -14,10 +16,14 @@ class TaskFormScreen extends StatefulWidget {
 class _TaskFormScreenState extends State<TaskFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
+  final _descriptionController = TextEditingController();
+  String _priority = 'Media';
+  DateTime? _dueDate;
 
   @override
   void dispose() {
     _titleController.dispose();
+    _descriptionController.dispose();
     super.dispose();
   }
 
@@ -35,12 +41,43 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     return null;
   }
 
+  String? _validateDescription(String? value) {
+    final trimmed = value?.trim() ?? '';
+    if (trimmed.length > 200) {
+      return 'Máximo 200 caracteres';
+    }
+    return null;
+  }
+
+  String _formatDate(DateTime date) {
+    final day = date.day.toString().padLeft(2, '0');
+    final month = date.month.toString().padLeft(2, '0');
+    return '$day/$month/${date.year}';
+  }
+
+  Future<void> _pickDueDate() async {
+    final now = DateTime.now();
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _dueDate ?? now,
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+    );
+    if (picked != null && mounted) {
+      setState(() => _dueDate = picked);
+    }
+  }
+
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) {
       return;
     }
     final viewModel = context.read<TaskListViewModel>();
-    final saved = await viewModel.addTask(_titleController.text);
+    final saved = await viewModel.addTask(
+      _titleController.text.trim(),
+      description: _descriptionController.text.trim(),
+      priority: _priority,
+    );
     if (!mounted) {
       return;
     }
@@ -61,32 +98,65 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Nueva tarea')),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              TextFormField(
-                controller: _titleController,
-                decoration: const InputDecoration(labelText: 'Título'),
-                textInputAction: TextInputAction.done,
-                validator: _validateTitle,
+      body: Form(
+        key: _formKey,
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            TextFormField(
+              controller: _titleController,
+              decoration: const InputDecoration(labelText: 'Título'),
+              textInputAction: TextInputAction.next,
+              validator: _validateTitle,
+            ),
+            const SizedBox(height: 16),
+            TextFormField(
+              controller: _descriptionController,
+              decoration: const InputDecoration(labelText: 'Descripción'),
+              maxLines: 3,
+              textInputAction: TextInputAction.done,
+              validator: _validateDescription,
+            ),
+            const SizedBox(height: 16),
+            DropdownButtonFormField<String>(
+              initialValue: _priority,
+              decoration: const InputDecoration(labelText: 'Prioridad'),
+              items: TaskFormScreen.priorities
+                  .map(
+                    (value) =>
+                        DropdownMenuItem(value: value, child: Text(value)),
+                  )
+                  .toList(),
+              onChanged: (value) =>
+                  setState(() => _priority = value ?? 'Media'),
+            ),
+            const SizedBox(height: 16),
+            OutlinedButton.icon(
+              onPressed: isSaving ? null : _pickDueDate,
+              icon: const Icon(Icons.calendar_today),
+              label: Text(
+                _dueDate == null
+                    ? 'Fecha límite (opcional)'
+                    : 'Fecha límite: ${_formatDate(_dueDate!)}',
               ),
-              const SizedBox(height: 24),
-              FilledButton(
-                onPressed: isSaving ? null : _submit,
-                child: isSaving
-                    ? const SizedBox(
-                        height: 20,
-                        width: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Text('Guardar'),
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: isSaving ? null : _submit,
+              child: isSaving
+                  ? const SizedBox(
+                      height: 20,
+                      width: 20,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : const Text('Guardar'),
+            ),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: isSaving ? null : () => context.pop(false),
+              child: const Text('Cancelar'),
+            ),
+          ],
         ),
       ),
     );

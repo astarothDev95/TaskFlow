@@ -19,7 +19,11 @@ class FakeTaskApiService extends TaskApiService {
       onFetch != null ? onFetch!() : [];
 
   @override
-  Future<Map<String, dynamic>> createTask(String title) async {
+  Future<Map<String, dynamic>> createTask(
+    String title, {
+    String description = '',
+    String priority = 'Media',
+  }) async {
     if (onCreate == null) {
       throw StateError('createTask was not expected in this test');
     }
@@ -200,7 +204,10 @@ void main() {
 
       await tester.tap(find.byType(FloatingActionButton));
       await tester.pumpAndSettle();
-      await tester.enterText(find.byType(TextFormField), 'Nueva tarea');
+      await tester.enterText(
+        find.widgetWithText(TextFormField, 'Título'),
+        'Nueva tarea',
+      );
       await tester.tap(find.text('Guardar'));
       await tester.pumpAndSettle();
 

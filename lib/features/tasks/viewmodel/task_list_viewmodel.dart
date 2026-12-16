@@ -51,19 +51,33 @@ class TaskListViewModel extends ChangeNotifier {
     }
   }
 
-  Future<bool> addTask(String title) async {
-    final trimmed = title.trim();
+  Future<bool> addTask(
+    String title, {
+    String description = '',
+    String priority = 'Media',
+  }) async {
+    final trimmedTitle = title.trim();
+    final trimmedDescription = description.trim();
+    final normalizedPriority = priority.trim().isEmpty
+        ? 'Media'
+        : priority.trim();
     _isSaving = true;
     _errorMessage = null;
     notifyListeners();
     try {
-      final created = await _repository.createTask(trimmed);
+      final created = await _repository.createTask(
+        trimmedTitle,
+        description: trimmedDescription,
+        priority: normalizedPriority,
+      );
       final nextId = _tasks.isEmpty
           ? 1
           : _tasks.map((task) => task.id).reduce(math.max) + 1;
       final task = created.copyWith(
         id: nextId,
-        title: trimmed,
+        title: trimmedTitle,
+        description: trimmedDescription,
+        priority: normalizedPriority,
         completed: false,
       );
       _tasks = [task, ..._tasks];
