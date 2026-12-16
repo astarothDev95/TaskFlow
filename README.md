@@ -48,13 +48,29 @@ DELETE /tasks/:id eliminar tarea
 La API concreta se elegirá después. Estas rutas son requisitos, no
 direcciones de un servidor ya conectado.
 
-### API utilizada actualmente
+## API de tareas
 
-La aplicación usa JSONPlaceholder (`https://jsonplaceholder.typicode.com`)
-con el recurso `/todos` para listar y crear tareas mientras se implementa el
-contrato anterior. JSONPlaceholder ya proporciona `userId` en cada tarea y no
-ofrece `description` ni `priority`; el modelo usa valores por defecto para
-esos campos.
+TaskFlow usa JSONPlaceholder por HTTPS:
+
+- URL base: `https://jsonplaceholder.typicode.com`
+- Endpoint de listado: `GET https://jsonplaceholder.typicode.com/todos?userId=2`
+- Parámetro `userId`: filtra las tareas del usuario elegido. El valor
+  configurado en `TaskApiService.userId` es `2`; las tareas creadas también
+  usan ese usuario.
+- Campos JSON que llegan: `userId`, `id`, `title` y `completed`.
+- `Task.fromJson` asigna `id` a `id`, `title` a `title`, `completed` a
+  `completed` y `userId` a `userId`. También acepta `isCompleted` como alias
+  de `completed`.
+- Valores que completa TaskFlow por defecto: `description` queda vacía (`''`),
+  `priority` queda en `Media`, `completed` queda en `false` si no es booleano
+  y `userId` queda en `1` si no llega. JSONPlaceholder no envía descripción ni
+  prioridad.
+- Marcar una tarea como completada es local: solo cambia la copia en memoria
+  de la app y se pierde al reiniciar; la API no guarda ese cambio.
+- La carga sigue la cadena `main.dart` → `TaskListViewModel.load()` →
+  `TaskRepository.getTasks()` → `TaskApiService.fetchTasks()` (Dio) →
+  `Task.fromJson` → `notifyListeners()`. La consola registra
+  `GET /todos?userId=2 → HTTP 200` cuando la respuesta llega correctamente.
 
 ## Arquitectura
 

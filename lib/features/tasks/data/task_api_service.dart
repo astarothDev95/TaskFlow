@@ -1,6 +1,9 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 
 class TaskApiService {
+  static const int userId = 2;
+
   TaskApiService({Dio? dio})
     : _dio =
           dio ??
@@ -17,16 +20,20 @@ class TaskApiService {
   Future<List<Map<String, dynamic>>> fetchTasks() async {
     final response = await _dio.get<dynamic>(
       '/todos',
-      queryParameters: const {'_limit': 20},
+      queryParameters: const {'userId': userId},
     );
-    final data = response.data as List<dynamic>? ?? const [];
-    return [for (final item in data) Map<String, dynamic>.from(item as Map)];
+    debugPrint('GET /todos?userId=$userId → HTTP ${response.statusCode}');
+    final rows = response.data as List<dynamic>?;
+    if (rows == null) {
+      throw const FormatException('La respuesta no contiene una lista.');
+    }
+    return [for (final item in rows) Map<String, dynamic>.from(item as Map)];
   }
 
   Future<Map<String, dynamic>> createTask(String title) async {
     final response = await _dio.post<dynamic>(
       '/todos',
-      data: {'title': title, 'completed': false, 'userId': 1},
+      data: {'title': title, 'completed': false, 'userId': userId},
     );
     return Map<String, dynamic>.from(response.data as Map);
   }

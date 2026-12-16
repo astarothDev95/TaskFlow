@@ -9,6 +9,7 @@ class Task {
   });
 
   factory Task.fromJson(Map<String, dynamic> json) {
+    final rawCompleted = json['isCompleted'] ?? json['completed'];
     return Task(
       id: json['id'] as int,
       title: json['title'] as String,
@@ -18,7 +19,7 @@ class Task {
       priority: json['priority'] is String
           ? json['priority'] as String
           : 'Media',
-      completed: json['completed'] as bool? ?? false,
+      completed: rawCompleted is bool ? rawCompleted : false,
       userId: json['userId'] is int ? json['userId'] as int : 1,
     );
   }

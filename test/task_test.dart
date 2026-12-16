@@ -28,6 +28,26 @@ void main() {
     expect(task.completed, isFalse);
   });
 
+  test('Task.fromJson maps the local isCompleted field', () {
+    final task = Task.fromJson({
+      'id': 15,
+      'title': 'Repasar apuntes',
+      'isCompleted': true,
+    });
+
+    expect(task.completed, isTrue);
+  });
+
+  test('Task.fromJson defaults completed to false when not a bool', () {
+    final task = Task.fromJson({
+      'id': 16,
+      'title': 'Repasar apuntes',
+      'completed': 'sí',
+    });
+
+    expect(task.completed, isFalse);
+  });
+
   test('Task defaults description to empty and priority to Media', () {
     const task = Task(id: 1, title: 'Comprar pan');
 
