@@ -102,6 +102,42 @@ lista, el detalle y el panel de resumen.
   mayores que 200). Así funcionan sin error aunque JSONPlaceholder no las
   conozca, y desaparecen al recargar la lista desde el servidor.
 
+## Manejo de errores y resiliencia (sesión 11)
+
+`lib/core/task_failure.dart` define `TaskFailure`, una excepción de dominio con
+`message` (texto en español para la interfaz) y `kind` (`network`, `timeout`,
+`server`, `parse`). `TaskRepository` envuelve todas sus operaciones (`getTasks`,
+`createTask`, `updateTask`, `deleteTask`) y traduce los fallos de Dio y de
+formato:
+
+- `DioExceptionType.connectionTimeout`, `receiveTimeout` o `sendTimeout` →
+  `TaskFailureKind.timeout` con `El servidor tardó demasiado.`
+- `DioException` con `response.statusCode` → `TaskFailureKind.server` con
+  `La API respondió con HTTP <código>.`
+- otros `DioException` (sin conexión o sin respuesta) →
+  `TaskFailureKind.network` con `Revisa tu conexión a internet.`
+- `FormatException` o datos JSON con forma inválida →
+  `TaskFailureKind.parse` con `La API devolvió datos inesperados.`
+
+`TaskApiService` configura `connectTimeout` y `receiveTimeout` de 10 segundos.
+El detalle técnico (la `DioException` original o el error de formato) se
+registra en consola con `debugPrint` desde el repositorio antes de lanzar
+`TaskFailure`; la interfaz solo muestra `failure.message` y nunca
+`error.toString()`. En `TaskListViewModel`, `on TaskFailure` se evalúa antes que
+el `catch` genérico: las operaciones convierten el fallo en un mensaje
+comprensible y conservan la lista y el estado cuando crear, editar o eliminar
+falla; los errores inesperados mantienen los mensajes genéricos y también se
+registran en consola. `isSaving` deshabilita `Guardar` mientras hay una petición
+en curso y evita envíos duplicados si se intenta crear, actualizar o eliminar
+otra vez mientras la primera operación sigue pendiente. La lista muestra el
+error con el botón `Reintentar`, que vuelve a cargar las tareas sin reiniciar la
+aplicación.
+
+Evidencia automatizada: `test/error_handling_test.dart` usa un adaptador falso
+de Dio y repositorios falsos (sin red) para cubrir cada tipo de error, los
+mensajes en la interfaz, el reintento de carga, el registro técnico y el
+bloqueo de envíos duplicados.
+
 ## Formulario y validaciones
 
 La pantalla de formulario (`/new` para crear y `/task/:id/edit` para editar)
@@ -128,6 +164,8 @@ La aplicación sigue MVVM y se organiza por funcionalidades:
 
 - `lib/app/taskflow_app.dart`: aplicación y rutas de `go_router`.
 - `lib/core/app_theme.dart`: tema visual compartido.
+- `lib/core/task_failure.dart`: excepción de dominio `TaskFailure` con
+  `message` y `kind` (`network`, `timeout`, `server`, `parse`).
 - `lib/features/tasks/domain/task.dart`: modelo `Task`.
 - `lib/features/tasks/data/`: `TaskApiService` (HTTP con dio) y
   `TaskRepository`, que expone las operaciones sobre tareas.
@@ -162,11 +200,14 @@ la aplicación. Esta es la evidencia funcional del avance autónomo:
   `No hay tareas` y el botón `Actualizar`. Para provocarlo manualmente, cambia
   temporalmente `TaskApiService.userId` a `9999`, reinicia la app y restaura
   el valor `2` al terminar. En pruebas se usa una respuesta vacía `[]`.
-- **Error**: la petición falla por red, servidor o formato; se muestra
-  `No se pudieron cargar las tareas` y el botón `Reintentar`, y la consola
-  registra `Error al cargar tareas: ...`. Se provoca desactivando la red del
-  emulador y pulsando actualizar; en pruebas se lanza una excepción desde la
-  API o desde el repositorio falso.
+- **Error**: la petición falla por red, servidor o formato; se muestra el
+  mensaje comprensible de `TaskFailure` (`Revisa tu conexión a internet.`,
+  `El servidor tardó demasiado.`, `La API respondió con HTTP 500.` o
+  `La API devolvió datos inesperados.`) o `No se pudieron cargar las tareas`
+  ante un error inesperado, junto con el botón `Reintentar`; la consola registra
+  el detalle técnico (`Error al cargar tareas: ...`). Se provoca desactivando
+  la red del emulador y pulsando actualizar; en pruebas se usa un adaptador
+  falso de Dio o se lanza una excepción desde la API o el repositorio falso.
 - **Reintento**: tras un error, al reactivar la red y pulsar `Reintentar` la
   lista vuelve sin reiniciar la app. Lo cubre la prueba
   `tapping Reintentar reloads tasks after an error`.

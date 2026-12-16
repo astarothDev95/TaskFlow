@@ -1,3 +1,7 @@
+import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
+
+import '../../../core/task_failure.dart';
 import '../domain/task.dart';
 import 'task_api_service.dart';
 
@@ -6,37 +10,86 @@ class TaskRepository {
 
   final TaskApiService _apiService;
 
-  Future<List<Task>> getTasks() async {
-    final json = await _apiService.fetchTasks();
-    return json.map(Task.fromJson).toList();
+  Future<List<Task>> getTasks() {
+    return _guard('getTasks', () async {
+      final json = await _apiService.fetchTasks();
+      return json.map(Task.fromJson).toList();
+    });
   }
 
   Future<Task> createTask(
     String title, {
     String description = '',
     String priority = 'Media',
-  }) async {
-    final json = await _apiService.createTask(
-      title,
-      description: description,
-      priority: priority,
-    );
-    return Task.fromJson(json);
+  }) {
+    return _guard('createTask', () async {
+      final json = await _apiService.createTask(
+        title,
+        description: description,
+        priority: priority,
+      );
+      return Task.fromJson(json);
+    });
   }
 
-  Future<void> updateTask(Task task) async {
+  Future<void> updateTask(Task task) {
     if (task.id > _maxRemoteTodoId) {
-      return;
+      return Future.value();
     }
-    await _apiService.updateTask(task);
+    return _guard('updateTask', () => _apiService.updateTask(task));
   }
 
-  Future<void> deleteTask(int id) async {
+  Future<void> deleteTask(int id) {
     if (id > _maxRemoteTodoId) {
-      return;
+      return Future.value();
     }
-    await _apiService.deleteTask(id);
+    return _guard('deleteTask', () => _apiService.deleteTask(id));
   }
 
   static const int _maxRemoteTodoId = 200;
+
+  Future<T> _guard<T>(String operation, Future<T> Function() action) async {
+    try {
+      return await action();
+    } on TaskFailure {
+      rethrow;
+    } on DioException catch (error) {
+      throw _mapDioException(error, operation);
+    } on FormatException catch (error) {
+      throw _mapParseError(error, operation);
+    } on TypeError catch (error) {
+      throw _mapParseError(error, operation);
+    }
+  }
+
+  TaskFailure _mapDioException(DioException error, String operation) {
+    debugPrint('Error técnico en $operation: $error');
+    if (error.type == DioExceptionType.connectionTimeout ||
+        error.type == DioExceptionType.receiveTimeout ||
+        error.type == DioExceptionType.sendTimeout) {
+      return const TaskFailure(
+        'El servidor tardó demasiado.',
+        kind: TaskFailureKind.timeout,
+      );
+    }
+    final statusCode = error.response?.statusCode;
+    if (statusCode != null) {
+      return TaskFailure(
+        'La API respondió con HTTP $statusCode.',
+        kind: TaskFailureKind.server,
+      );
+    }
+    return const TaskFailure(
+      'Revisa tu conexión a internet.',
+      kind: TaskFailureKind.network,
+    );
+  }
+
+  TaskFailure _mapParseError(Object error, String operation) {
+    debugPrint('Error técnico en $operation: $error');
+    return const TaskFailure(
+      'La API devolvió datos inesperados.',
+      kind: TaskFailureKind.parse,
+    );
+  }
 }

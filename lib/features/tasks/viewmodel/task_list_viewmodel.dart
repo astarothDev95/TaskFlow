@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart';
 
+import '../../../core/task_failure.dart';
 import '../data/task_repository.dart';
 import '../domain/task.dart';
 
@@ -45,6 +46,12 @@ class TaskListViewModel extends ChangeNotifier {
       _tasks = List.of(result);
       _localTaskIds.clear();
       _status = _tasks.isEmpty ? TaskListStatus.empty : TaskListStatus.loaded;
+    } on TaskFailure catch (failure) {
+      _tasks = const [];
+      _localTaskIds.clear();
+      _status = TaskListStatus.error;
+      _errorMessage = failure.message;
+      debugPrint('Error al cargar tareas: $failure');
     } catch (error) {
       _tasks = const [];
       _localTaskIds.clear();
@@ -62,6 +69,7 @@ class TaskListViewModel extends ChangeNotifier {
     String description = '',
     String priority = 'Media',
   }) async {
+    if (_isSaving) return false;
     final trimmedTitle = title.trim();
     final trimmedDescription = description.trim();
     final normalizedPriority = priority.trim().isEmpty
@@ -90,8 +98,13 @@ class TaskListViewModel extends ChangeNotifier {
       _tasks = [task, ..._tasks];
       _status = TaskListStatus.loaded;
       return true;
-    } catch (_) {
+    } on TaskFailure catch (failure) {
+      _errorMessage = failure.message;
+      debugPrint('Error al crear tarea: $failure');
+      return false;
+    } catch (error) {
       _errorMessage = _createErrorMessage;
+      debugPrint('Error al crear tarea: $error');
       return false;
     } finally {
       _isSaving = false;
@@ -100,6 +113,7 @@ class TaskListViewModel extends ChangeNotifier {
   }
 
   Future<bool> updateTask(Task task) async {
+    if (_isSaving) return false;
     _isSaving = true;
     _errorMessage = null;
     notifyListeners();
@@ -112,8 +126,13 @@ class TaskListViewModel extends ChangeNotifier {
           if (item.id == task.id) task else item,
       ];
       return true;
-    } catch (_) {
+    } on TaskFailure catch (failure) {
+      _errorMessage = failure.message;
+      debugPrint('Error al actualizar tarea: $failure');
+      return false;
+    } catch (error) {
       _errorMessage = _updateErrorMessage;
+      debugPrint('Error al actualizar tarea: $error');
       return false;
     } finally {
       _isSaving = false;
@@ -122,6 +141,7 @@ class TaskListViewModel extends ChangeNotifier {
   }
 
   Future<bool> deleteTask(int id) async {
+    if (_isSaving) return false;
     _isSaving = true;
     _errorMessage = null;
     notifyListeners();
@@ -134,8 +154,13 @@ class TaskListViewModel extends ChangeNotifier {
       _tasks = _tasks.where((task) => task.id != id).toList();
       _status = _tasks.isEmpty ? TaskListStatus.empty : TaskListStatus.loaded;
       return true;
-    } catch (_) {
+    } on TaskFailure catch (failure) {
+      _errorMessage = failure.message;
+      debugPrint('Error al eliminar tarea: $failure');
+      return false;
+    } catch (error) {
       _errorMessage = _deleteErrorMessage;
+      debugPrint('Error al eliminar tarea: $error');
       return false;
     } finally {
       _isSaving = false;
