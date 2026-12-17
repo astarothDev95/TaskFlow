@@ -163,9 +163,16 @@ mostrar mensajes.
 La aplicación sigue MVVM y se organiza por funcionalidades:
 
 - `lib/app/taskflow_app.dart`: aplicación y rutas de `go_router`.
-- `lib/core/app_theme.dart`: tema visual compartido.
+- `lib/core/app_theme.dart`: temas visuales compartidos (`appTheme` claro y
+  `darkAppTheme` oscuro).
 - `lib/core/task_failure.dart`: excepción de dominio `TaskFailure` con
   `message` y `kind` (`network`, `timeout`, `server`, `parse`).
+- `lib/core/user_preferences.dart`: abstracción `UserPreferences` y su
+  implementación `SharedPreferencesUserPreferences` sobre
+  `SharedPreferencesAsync`.
+- `lib/core/user_preferences_controller.dart`: `UserPreferencesController`
+  (`ChangeNotifier`) con el nombre mostrado y el tema elegidos.
+- `lib/core/settings_screen.dart`: pantalla de configuración (`/settings`).
 - `lib/features/tasks/domain/task.dart`: modelo `Task`.
 - `lib/features/tasks/data/`: `TaskApiService` (HTTP con dio) y
   `TaskRepository`, que expone las operaciones sobre tareas.
@@ -223,9 +230,11 @@ No se ejecutó un dispositivo físico porque el teléfono estaba desconectado;
 la evidencia de los estados y del reintento es la suite automatizada.
 
 `lib/main.dart` configura `MultiProvider` con `Provider<TaskApiService>`,
-`Provider<TaskRepository>` y `ChangeNotifierProvider<TaskListViewModel>`.
-La lista, el detalle y el formulario comparten la misma instancia del
-ViewModel, por lo que cualquier cambio se refleja en todas las pantallas.
+`Provider<TaskRepository>`, `ChangeNotifierProvider<TaskListViewModel>`,
+`Provider<UserPreferences>` y
+`ChangeNotifierProvider<UserPreferencesController>`. La lista, el detalle y el
+formulario comparten la misma instancia del ViewModel, por lo que cualquier
+cambio se refleja en todas las pantallas.
 
 ## Pruebas (sesión 12)
 
@@ -268,6 +277,46 @@ Qué cubre la suite:
   eliminar con confirmación y error con `Reintentar`), verificando mensajes
   exactos, contadores y que la lista no cambie tras entradas rechazadas o
   llamadas fallidas.
+
+## Preferencias locales (sesión 13)
+
+TaskFlow recuerda el nombre mostrado y el tema entre cierres de la aplicación.
+Estos datos son **preferencias locales del dispositivo**, no una sesión
+autenticada: no se guardan contraseñas, tokens ni credenciales. Por eso se usa
+`shared_preferences` con su API asíncrona `SharedPreferencesAsync` y claves
+pequeñas y no sensibles:
+
+- `user_name`: nombre mostrado en el saludo de la lista y en Configuración.
+  Valor inicial `Estudiante` si todavía no hay nada guardado.
+- `theme_mode`: tema elegido (`system`, `light` o `dark`). Valor inicial
+  `system`; cualquier valor desconocido vuelve a `system`.
+
+La pantalla **Configuración** (`/settings`) se abre con el botón de engranaje
+(`Configuración`) de la barra superior de la lista y se conservan las rutas
+anteriores (`/`, `/new`, `/task/:id` y `/task/:id/edit`). El campo `Tu nombre`
+se precarga con el nombre guardado; al pulsar `Guardar` se recortan los
+espacios, se guarda el nombre y el tema, se muestra `Nombre guardado` y el
+saludo y el tema de la aplicación se actualizan. Si el nombre queda vacío no
+se guarda nada ni se muestra confirmación. El selector `Tema` permite elegir
+`Sistema`, `Claro` u `Oscuro`.
+
+Al arrancar, `main()` espera la lectura asíncrona de las preferencias antes de
+llamar a `runApp`, de modo que el nombre y el tema guardados se aplican desde
+la primera pantalla. `UserPreferences` es una abstracción inyectada por
+Provider; `SharedPreferencesUserPreferences` la implementa y
+`UserPreferencesController` expone los valores a la interfaz.
+
+Evidencia automatizada (el teléfono estaba desconectado; no se ejecutó un
+dispositivo físico ni se tomaron capturas):
+
+- `test/user_preferences_test.dart` usa `SharedPreferences.setMockInitialValues`
+  para comprobar valores iniciales, lectura, guardado con `trim()`, los tres
+temas, el valor desconocido y la carga al inicio.
+- `test/settings_screen_test.dart` recorre la interfaz pública: abrir
+  Configuración desde la lista, ver el nombre y tema guardados, guardar un
+  nombre nuevo, rechazar un nombre vacío sin modificar lo almacenado y
+  comprobar que el nombre persiste al crear una instancia nueva como tras
+  reiniciar la aplicación.
 
 ## Cómo ejecutar
 
