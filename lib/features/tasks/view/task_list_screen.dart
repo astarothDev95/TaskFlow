@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../../core/user_preferences_controller.dart';
 import '../viewmodel/task_list_viewmodel.dart';
 import 'task_card.dart';
+import 'task_search_controls.dart';
 import 'task_summary_panel.dart';
 
 class TaskListScreen extends StatelessWidget {
@@ -49,6 +50,10 @@ class TaskListScreen extends StatelessWidget {
         actions: [
           IconButton(
             tooltip: 'Actualizar tareas',
+            style: IconButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ),
             onPressed: viewModel.status == TaskListStatus.loading
                 ? null
                 : () => context.read<TaskListViewModel>().load(),
@@ -56,6 +61,10 @@ class TaskListScreen extends StatelessWidget {
           ),
           IconButton(
             tooltip: 'Configuración',
+            style: IconButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              tapTargetSize: MaterialTapTargetSize.padded,
+            ),
             onPressed: () => context.push('/settings'),
             icon: const Icon(Icons.settings),
           ),
@@ -109,34 +118,41 @@ class TaskListScreen extends StatelessWidget {
                   ],
                 ),
               ),
-              TaskListStatus.loaded => Column(
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
-                    child: TaskSummaryPanel(
-                      pendingCount: viewModel.pendingCount,
-                      completedToday: viewModel.completedToday,
+              TaskListStatus.loaded => RefreshIndicator(
+                onRefresh: () => context.read<TaskListViewModel>().load(),
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.all(16),
+                  children: [
+                    Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TaskSummaryPanel(
+                          pendingCount: viewModel.pendingCount,
+                          completedToday: viewModel.completedToday,
+                        ),
+                        const TaskSearchControls(),
+                        if (viewModel.visibleTasks.isEmpty)
+                          const Padding(
+                            padding: EdgeInsets.symmetric(vertical: 32),
+                            child: Center(
+                              child: Text(
+                                'No hay resultados para estos filtros.',
+                              ),
+                            ),
+                          )
+                        else
+                          for (final task in viewModel.visibleTasks)
+                            TaskCard(
+                              key: ValueKey(task.id),
+                              task: task,
+                              onTap: () => context.push('/task/${task.id}'),
+                              onToggle: () => _toggleTask(context, task.id),
+                            ),
+                      ],
                     ),
-                  ),
-                  Expanded(
-                    child: RefreshIndicator(
-                      onRefresh: () => context.read<TaskListViewModel>().load(),
-                      child: ListView.builder(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        itemCount: viewModel.tasks.length,
-                        itemBuilder: (context, index) {
-                          final task = viewModel.tasks[index];
-                          return TaskCard(
-                            key: ValueKey(task.id),
-                            task: task,
-                            onTap: () => context.push('/task/${task.id}'),
-                            onToggle: () => _toggleTask(context, task.id),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             },
           ),

@@ -3,13 +3,14 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart';
 
 import '../../../core/task_failure.dart';
+import '../../../core/user_preferences.dart';
 import '../data/task_repository.dart';
 import '../domain/task.dart';
 
 enum TaskListStatus { loading, loaded, empty, error }
 
 class TaskListViewModel extends ChangeNotifier {
-  TaskListViewModel(this._repository);
+  TaskListViewModel(this._repository, [this._preferences]);
 
   static const String _loadErrorMessage = 'No se pudieron cargar las tareas';
   static const String _createErrorMessage = 'No se pudo crear la tarea';
@@ -19,9 +20,12 @@ class TaskListViewModel extends ChangeNotifier {
   static const int _maxRemoteTodoId = 200;
 
   final TaskRepository _repository;
+  final UserPreferences? _preferences;
 
   TaskListStatus _status = TaskListStatus.loading;
   List<Task> _tasks = const [];
+  String _query = '';
+  TaskStatusFilter _statusFilter = TaskStatusFilter.all;
   final Set<int> _completedTodayIds = <int>{};
   final Set<int> _localTaskIds = <int>{};
   String? _errorMessage;
@@ -30,10 +34,59 @@ class TaskListViewModel extends ChangeNotifier {
 
   TaskListStatus get status => _status;
   List<Task> get tasks => _tasks;
+  String get query => _query;
+  TaskStatusFilter get statusFilter => _statusFilter;
   String? get errorMessage => _errorMessage;
   bool get isSaving => _isSaving;
   int get pendingCount => _tasks.where((task) => !task.completed).length;
   int get completedToday => _completedTodayIds.length;
+
+  /// Derived from the full task list so counters and data stay intact.
+  List<Task> get visibleTasks {
+    final normalizedQuery = _query.trim().toLowerCase();
+    return _tasks.where((task) {
+      final matchesText =
+          normalizedQuery.isEmpty ||
+          task.title.toLowerCase().contains(normalizedQuery) ||
+          task.description.toLowerCase().contains(normalizedQuery);
+      final matchesState = switch (_statusFilter) {
+        TaskStatusFilter.all => true,
+        TaskStatusFilter.pending => !task.completed,
+        TaskStatusFilter.completed => task.completed,
+      };
+      return matchesText && matchesState;
+    }).toList();
+  }
+
+  Future<void> restoreFilters() async {
+    final preferences = _preferences;
+    if (preferences == null) return;
+    _query = await preferences.readTaskQuery();
+    _statusFilter = await preferences.readTaskStatusFilter();
+    notifyListeners();
+  }
+
+  Future<void> setQuery(String value) async {
+    _query = value;
+    notifyListeners();
+    await _preferences?.saveTaskQuery(value);
+  }
+
+  Future<void> setStatusFilter(TaskStatusFilter value) async {
+    _statusFilter = value;
+    notifyListeners();
+    await _preferences?.saveTaskStatusFilter(value);
+  }
+
+  Future<void> clearFilters() async {
+    _query = '';
+    _statusFilter = TaskStatusFilter.all;
+    notifyListeners();
+    final preferences = _preferences;
+    if (preferences == null) return;
+    await preferences.saveTaskQuery('');
+    await preferences.saveTaskStatusFilter(TaskStatusFilter.all);
+  }
 
   Future<void> load() async {
     if (_isLoading) return;

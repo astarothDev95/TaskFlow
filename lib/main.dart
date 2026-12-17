@@ -30,7 +30,9 @@ Future<void> main() async {
         ),
         ChangeNotifierProvider<TaskListViewModel>(
           create: (context) =>
-              TaskListViewModel(context.read<TaskRepository>())..load(),
+              TaskListViewModel(context.read<TaskRepository>(), preferences)
+                ..restoreFilters()
+                ..load(),
         ),
       ],
       child: const TaskFlowApp(),

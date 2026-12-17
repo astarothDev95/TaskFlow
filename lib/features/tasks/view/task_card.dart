@@ -18,6 +18,13 @@ class TaskCard extends StatelessWidget {
     return Card(
       child: ListTile(
         leading: IconButton(
+          tooltip: task.completed
+              ? 'Marcar como pendiente'
+              : 'Marcar como completada',
+          style: IconButton.styleFrom(
+            minimumSize: const Size(48, 48),
+            tapTargetSize: MaterialTapTargetSize.padded,
+          ),
           onPressed: onToggle,
           icon: Icon(
             task.completed ? Icons.check_circle : Icons.radio_button_unchecked,

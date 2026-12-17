@@ -26,8 +26,27 @@ void main() {
 
       expect(await preferences.readName(), 'Estudiante');
       expect(await preferences.readThemeMode(), ThemeMode.system);
+      expect(await preferences.readTaskQuery(), '');
+      expect(await preferences.readTaskStatusFilter(), TaskStatusFilter.all);
     },
   );
+
+  test('saves and reads the last task filter for a new instance', () async {
+    final preferences = createPreferences();
+
+    await preferences.saveTaskQuery('  estudiar  ');
+    await preferences.saveTaskStatusFilter(TaskStatusFilter.completed);
+
+    final reopened = SharedPreferencesUserPreferences(SharedPreferencesAsync());
+    expect(await reopened.readTaskQuery(), '  estudiar  ');
+    expect(await reopened.readTaskStatusFilter(), TaskStatusFilter.completed);
+  });
+
+  test('unknown stored task filter falls back to all', () async {
+    final preferences = createPreferences({'task_filter_status': 'archived'});
+
+    expect(await preferences.readTaskStatusFilter(), TaskStatusFilter.all);
+  });
 
   test('reads stored name and theme values', () async {
     final preferences = createPreferences({

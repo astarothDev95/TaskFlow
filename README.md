@@ -318,6 +318,49 @@ temas, el valor desconocido y la carga al inicio.
   comprobar que el nombre persiste al crear una instancia nueva como tras
   reiniciar la aplicación.
 
+## Búsqueda, filtros y accesibilidad (sesión 14)
+
+La lista de tareas mantiene en el `TaskListViewModel` la lista completa `tasks`
+y deriva `visibleTasks` sin modificar los datos del repositorio ni los
+contadores del panel de resumen (`Tareas pendientes` y `Completadas hoy`).
+
+- **Búsqueda**: el campo `Buscar por título o descripción` filtra por título o
+  descripción sin distinguir mayúsculas y recorta los espacios escritos.
+- **Filtro de estado**: los chips `Todas`, `Pendientes` y `Completadas`
+  muestran solo las tareas que cumplen el estado elegido.
+- **Búsqueda y estado combinados**: se aplican a la vez sobre la lista
+  original.
+- **Sin resultados**: cuando hay tareas cargadas pero los filtros no coinciden
+  con ninguna se muestra `No hay resultados para estos filtros.`, distinto del
+  estado vacío de la API (`No hay tareas` con el botón `Actualizar`) y del
+  estado de error (`Reintentar`).
+- **Limpiar filtros**: el botón `Limpiar filtros` borra el texto visible del
+  campo y restablece el estado a `Todas`.
+- **Último filtro guardado**: como preferencia local no crítica se guardan en
+  `shared_preferences` la búsqueda (`task_filter_query`) y el estado
+  (`task_filter_status`, con `all` como valor por defecto si falta o es
+  desconocido). Al arrancar, la lista restaura el último filtro usado.
+
+Accesibilidad básica:
+
+- Los botones que solo muestran icono tienen etiqueta o `tooltip`: la barra
+  superior conserva `Actualizar tareas` y `Configuración`, y el botón de
+  estado de cada `TaskCard` usa `Marcar como completada` o
+  `Marcar como pendiente`.
+- Los controles de filtrado y los botones de icono tienen áreas táctiles de al
+  menos 48 dp.
+- El estado no depende solo del color: cada tarea combina icono distinto y
+  etiqueta accesible.
+- La lista con el panel, los controles y las tarjetas es desplazable, de modo
+  que a escalas grandes de texto no se produce desbordamiento.
+
+Evidencia automatizada: `test/task_search_filter_test.dart` cubre búsqueda por
+mayúsculas/minúsculas, título y descripción, filtro de estado, combinación,
+limpieza, persistencia entre reinicios, mensaje sin resultados, separación del
+estado vacío y de error, etiquetas accesibles, áreas táctiles de 48 dp y
+renderizado con texto a escala 2x. `test/user_preferences_test.dart` cubre los
+valores de filtro guardados y el valor desconocido.
+
 ## Cómo ejecutar
 
 ```bash

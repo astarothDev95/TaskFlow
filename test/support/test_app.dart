@@ -12,10 +12,14 @@ class InMemoryUserPreferences implements UserPreferences {
   InMemoryUserPreferences({
     this.name = UserPreferences.defaultName,
     this.themeMode = UserPreferences.defaultThemeMode,
+    this.taskQuery = '',
+    this.taskStatusFilter = UserPreferences.defaultTaskStatusFilter,
   });
 
   String name;
   ThemeMode themeMode;
+  String taskQuery;
+  TaskStatusFilter taskStatusFilter;
 
   @override
   Future<String> readName() async => name;
@@ -32,14 +36,32 @@ class InMemoryUserPreferences implements UserPreferences {
   Future<void> saveThemeMode(ThemeMode mode) async {
     themeMode = mode;
   }
+
+  @override
+  Future<String> readTaskQuery() async => taskQuery;
+
+  @override
+  Future<void> saveTaskQuery(String query) async {
+    taskQuery = query;
+  }
+
+  @override
+  Future<TaskStatusFilter> readTaskStatusFilter() async => taskStatusFilter;
+
+  @override
+  Future<void> saveTaskStatusFilter(TaskStatusFilter filter) async {
+    taskStatusFilter = filter;
+  }
 }
 
 Widget buildTestApp(
   TaskApiService api, {
   UserPreferencesController? preferences,
+  UserPreferences? storage,
 }) {
+  final userPreferences = storage ?? InMemoryUserPreferences();
   final preferencesController =
-      preferences ?? UserPreferencesController(InMemoryUserPreferences());
+      preferences ?? UserPreferencesController(userPreferences);
   return MultiProvider(
     providers: [
       Provider<TaskApiService>.value(value: api),
@@ -48,7 +70,9 @@ Widget buildTestApp(
       ),
       ChangeNotifierProvider<TaskListViewModel>(
         create: (context) =>
-            TaskListViewModel(context.read<TaskRepository>())..load(),
+            TaskListViewModel(context.read<TaskRepository>(), userPreferences)
+              ..restoreFilters()
+              ..load(),
       ),
       ChangeNotifierProvider<UserPreferencesController>.value(
         value: preferencesController,

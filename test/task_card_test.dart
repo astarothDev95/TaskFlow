@@ -115,5 +115,39 @@ void main() {
       expect(taps, 1);
       expect(toggles, 0);
     });
+
+    testWidgets('toggle icon exposes a tooltip label and a 48dp target', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          TaskCard(
+            task: const Task(id: 1, title: 'Estudiar Flutter'),
+            onToggle: () {},
+          ),
+        ),
+      );
+
+      final toggle = find.byTooltip('Marcar como completada');
+      expect(toggle, findsOneWidget);
+      final size = tester.getSize(toggle);
+      expect(size.width, greaterThanOrEqualTo(48));
+      expect(size.height, greaterThanOrEqualTo(48));
+    });
+
+    testWidgets('completed task toggle tooltip asks to mark it pending', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        wrap(
+          TaskCard(
+            task: const Task(id: 1, title: 'Estudiar Flutter', completed: true),
+            onToggle: () {},
+          ),
+        ),
+      );
+
+      expect(find.byTooltip('Marcar como pendiente'), findsOneWidget);
+    });
   });
 }
