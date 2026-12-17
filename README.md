@@ -12,9 +12,10 @@ lista sencilla con tareas pendientes y completadas.
 
 TaskFlow permite consultar tareas desde una API, ver el detalle de cada una,
 crear, editar, eliminar y cambiar su estado, buscar y filtrar por texto o
-estado, y guardar preferencias locales (nombre mostrado y tema). El teléfono
-estaba desconectado durante el desarrollo, por lo que la evidencia funcional es
-la suite automatizada y no capturas de dispositivo.
+estado, y guardar preferencias locales (nombre mostrado y tema). El flujo
+esencial (lista, detalle, validación del formulario y error con `Reintentar`)
+se comprobó en un dispositivo físico con el APK release; las operaciones CRUD
+están cubiertas por la suite automatizada.
 
 ## Alcance
 
@@ -85,8 +86,24 @@ flutter run
 ```
 
 `flutter run` requiere un emulador o dispositivo Android disponible; en esta
-entrega el teléfono estaba desconectado y no se ejecutó en hardware físico. La
-aplicación arranca en la pantalla de lista (`/`) y consulta la API al iniciar.
+entrega la aplicación se instaló y abrió en un teléfono físico con el APK
+release. La aplicación arranca en la pantalla de lista (`/`) y consulta la API
+al iniciar.
+
+## APK
+
+El APK release se compila localmente con:
+
+```bash
+flutter build apk --release
+```
+
+El archivo generado queda en `build/app/outputs/flutter-apk/app-release.apk`
+(51,6 MB / 54.100.585 bytes). Ese APK **no está comprometido en Git** (la
+carpeta `build/` está ignorada): el estudiante lo comparte por separado. Se
+instaló y abrió en un dispositivo físico Android (Samsung SM-S938B, Android
+17), donde se observó el flujo esencial: lista cargada desde la API, detalle,
+validación del formulario y error de carga con `Reintentar`.
 
 ## Arquitectura
 
@@ -437,20 +454,22 @@ Qué cubre la suite:
 
 ## Capturas
 
-Las capturas de pantalla **aún no están disponibles**: el teléfono estaba
-desconectado durante el desarrollo y no se ejecutó la app en un dispositivo
-físico. No se incluyen imágenes inventadas ni generadas.
+Las cuatro capturas reales están en `docs/capturas/` (ver
+`docs/capturas/README.md`), tomadas con el APK release en un dispositivo físico
+Android; la de error, con el internet del teléfono desactivado:
 
-Las cuatro capturas pendientes deben guardarse en la carpeta
-`docs/screenshots/` (ver `docs/screenshots/README.md`):
+- `docs/capturas/01-lista.png` — lista cargada desde la API con panel de
+  resumen (`Tareas pendientes: 12`, `Completadas hoy: 0 de 5`),
+  búsqueda/filtros y tarjetas con título, prioridad y estado.
+- `docs/capturas/02-detalle.png` — pantalla `Detalle de tarea` con título,
+  prioridad, estado, usuario y acciones disponibles.
+- `docs/capturas/03-formulario.png` — pantalla `Nueva tarea` mostrando la
+  validación `El título es obligatorio`.
+- `docs/capturas/04-error.png` — error de carga `El servidor tardó demasiado.`
+  con el botón `Reintentar`.
 
-- `docs/screenshots/lista.png` — pantalla de lista con panel de resumen,
-  búsqueda/filtros y tarjetas.
-- `docs/screenshots/detalle.png` — pantalla de detalle de una tarea.
-- `docs/screenshots/formulario.png` — formulario de creación o edición con
-  validaciones.
-- `docs/screenshots/manejo-errores.png` — estado de error de carga con el botón
-  `Reintentar` (o error de una operación CRUD).
+La presentación escrita está en `docs/entrega-final.md`, que enlaza estas
+cuatro capturas.
 
 ## Estado de la lista de verificación
 
@@ -458,10 +477,12 @@ Lista de verificación de la sesión 15 aplicada al código real:
 
 | Comprobación | Estado | Evidencia |
 | --- | --- | --- |
-| La app inicia y consulta la API | Verificado en código y pruebas; ejecución en dispositivo físico pendiente (teléfono desconectado) | `main.dart` crea el ViewModel y llama a `load()`; `TaskApiService.fetchTasks` hace `GET /todos?userId=2`; pruebas de API y lista con adapter falso. `flutter run` no se ejecutó sin dispositivo. |
+| La app inicia y consulta la API | Cumplido | En el teléfono físico, con el APK release, se abrió la app y se mostró la lista cargada desde la API (`docs/capturas/01-lista.png`); `main.dart` crea el ViewModel y llama a `load()`; `TaskApiService.fetchTasks` hace `GET /todos?userId=2`; pruebas de API y lista con adapter falso. |
 | Lista y detalle muestran la tarea correcta | Cumplido | `test/widget_test.dart`, `test/task_detail_test.dart`, `test/essential_flow_test.dart` |
 | Crear, editar y eliminar muestran éxito o error | Cumplido | `test/task_create_test.dart`, `test/task_crud_test.dart`, `test/error_handling_test.dart` |
 | Reintentar recupera una carga fallida | Cumplido | `test/widget_test.dart` (`tapping Reintentar reloads tasks after an error`) y `test/essential_flow_test.dart` |
 | Filtros y preferencias funcionan | Cumplido | `test/task_search_filter_test.dart`, `test/user_preferences_test.dart`, `test/settings_screen_test.dart` |
 | `flutter analyze` y `flutter test` terminan bien | Cumplido | `flutter analyze` sin incidencias; `flutter test` con 174 pruebas aprobadas |
-| Capturas en el README | Pendiente | Cuatro capturas por añadir en `docs/screenshots/` cuando haya dispositivo disponible |
+| APK release | Compilado localmente (sí) | `flutter build apk --release` termina con código 0 y genera `build/app/outputs/flutter-apk/app-release.apk` (51,6 MB / 54.100.585 bytes, no versionado) |
+| APK instalado y abierto en dispositivo | Sí | Instalado y abierto en un dispositivo físico Samsung SM-S938B (Android 17); se observó el flujo esencial (lista, detalle, validación del formulario y error + `Reintentar`) |
+| Capturas en la entrega | Sí | Cuatro capturas reales en `docs/capturas/` (`01-lista.png`, `02-detalle.png`, `03-formulario.png`, `04-error.png`), enlazadas en `docs/entrega-final.md` |
