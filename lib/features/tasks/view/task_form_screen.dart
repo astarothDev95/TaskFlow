@@ -40,15 +40,7 @@ class _TaskFormScreenState extends State<TaskFormScreen> {
     }
     final id = int.tryParse(widget.taskId!);
     final viewModel = context.read<TaskListViewModel>();
-    Task? found;
-    if (id != null) {
-      for (final task in viewModel.tasks) {
-        if (task.id == id) {
-          found = task;
-          break;
-        }
-      }
-    }
+    final found = id == null ? null : viewModel.taskById(id);
     if (found == null) {
       _taskNotFound = true;
       return;

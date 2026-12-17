@@ -12,15 +12,7 @@ class TaskDetailScreen extends StatelessWidget {
 
   Task? _findTask(TaskListViewModel viewModel) {
     final id = int.tryParse(taskId);
-    if (id == null) {
-      return null;
-    }
-    for (final task in viewModel.tasks) {
-      if (task.id == id) {
-        return task;
-      }
-    }
-    return null;
+    return id == null ? null : viewModel.taskById(id);
   }
 
   Future<void> _editTask(BuildContext context, Task task) async {

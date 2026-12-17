@@ -17,7 +17,6 @@ class TaskListViewModel extends ChangeNotifier {
   static const String _updateErrorMessage = 'No se pudo actualizar la tarea';
   static const String _deleteErrorMessage = 'No se pudo eliminar la tarea';
   static const int dailyGoal = 5;
-  static const int _maxRemoteTodoId = 200;
 
   final TaskRepository _repository;
   final UserPreferences? _preferences;
@@ -40,6 +39,15 @@ class TaskListViewModel extends ChangeNotifier {
   bool get isSaving => _isSaving;
   int get pendingCount => _tasks.where((task) => !task.completed).length;
   int get completedToday => _completedTodayIds.length;
+
+  Task? taskById(int id) {
+    for (final task in _tasks) {
+      if (task.id == id) {
+        return task;
+      }
+    }
+    return null;
+  }
 
   /// Derived from the full task list so counters and data stay intact.
   List<Task> get visibleTasks {
@@ -222,13 +230,7 @@ class TaskListViewModel extends ChangeNotifier {
   }
 
   Future<bool> toggle(int id) async {
-    Task? target;
-    for (final task in _tasks) {
-      if (task.id == id) {
-        target = task;
-        break;
-      }
-    }
+    final target = taskById(id);
     if (target == null) {
       return false;
     }
@@ -247,5 +249,5 @@ class TaskListViewModel extends ChangeNotifier {
   }
 
   bool _isLocalOnly(int id) =>
-      _localTaskIds.contains(id) || id > _maxRemoteTodoId;
+      _localTaskIds.contains(id) || id > TaskRepository.maxRemoteTodoId;
 }

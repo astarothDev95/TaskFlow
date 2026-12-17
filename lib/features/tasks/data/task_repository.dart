@@ -32,21 +32,22 @@ class TaskRepository {
     });
   }
 
+  /// Highest todo id JSONPlaceholder serves; larger ids exist only locally.
+  static const int maxRemoteTodoId = 200;
+
   Future<void> updateTask(Task task) {
-    if (task.id > _maxRemoteTodoId) {
+    if (task.id > maxRemoteTodoId) {
       return Future.value();
     }
     return _guard('updateTask', () => _apiService.updateTask(task));
   }
 
   Future<void> deleteTask(int id) {
-    if (id > _maxRemoteTodoId) {
+    if (id > maxRemoteTodoId) {
       return Future.value();
     }
     return _guard('deleteTask', () => _apiService.deleteTask(id));
   }
-
-  static const int _maxRemoteTodoId = 200;
 
   Future<T> _guard<T>(String operation, Future<T> Function() action) async {
     try {
