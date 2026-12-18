@@ -14,8 +14,12 @@ TaskFlow permite consultar tareas desde una API, ver el detalle de cada una,
 crear, editar, eliminar y cambiar su estado, buscar y filtrar por texto o
 estado, y guardar preferencias locales (nombre mostrado y tema). El flujo
 esencial (lista, detalle, validación del formulario y error con `Reintentar`)
-se comprobó en un dispositivo físico con el APK release; las operaciones CRUD
-están cubiertas por la suite automatizada.
+se comprobó en un dispositivo físico con el APK release. Además, el 2026-12-16
+se verificaron manualmente en el dispositivo las operaciones CRUD: crear una
+tarea mostró `Tarea creada` y la insertó al inicio (pendientes de 12 a 13),
+editar una tarea precargada mostró `Tarea actualizada` y el detalle reflejó el
+nuevo título, y eliminar una tarea mostró el diálogo `¿Eliminar esta tarea?`
+con `Cancelar`/`Eliminar`, `Tarea eliminada` y pendientes de vuelta a 12.
 
 ## Alcance
 
@@ -103,7 +107,8 @@ El archivo generado queda en `build/app/outputs/flutter-apk/app-release.apk`
 carpeta `build/` está ignorada): el estudiante lo comparte por separado. Se
 instaló y abrió en un dispositivo físico Android (Samsung SM-S938B, Android
 17), donde se observó el flujo esencial: lista cargada desde la API, detalle,
-validación del formulario y error de carga con `Reintentar`.
+validación del formulario y error de carga con `Reintentar`. También se
+verificaron manualmente crear, editar y eliminar tarea (ver Operaciones CRUD).
 
 ## Arquitectura
 
@@ -479,10 +484,10 @@ Lista de verificación de la sesión 15 aplicada al código real:
 | --- | --- | --- |
 | La app inicia y consulta la API | Cumplido | En el teléfono físico, con el APK release, se abrió la app y se mostró la lista cargada desde la API (`docs/capturas/01-lista.png`); `main.dart` crea el ViewModel y llama a `load()`; `TaskApiService.fetchTasks` hace `GET /todos?userId=2`; pruebas de API y lista con adapter falso. |
 | Lista y detalle muestran la tarea correcta | Cumplido | `test/widget_test.dart`, `test/task_detail_test.dart`, `test/essential_flow_test.dart` |
-| Crear, editar y eliminar muestran éxito o error | Cumplido | `test/task_create_test.dart`, `test/task_crud_test.dart`, `test/error_handling_test.dart` |
+| Crear, editar y eliminar muestran éxito o error | Cumplido | En el dispositivo físico con el APK release se verificó manualmente: crear mostró `Tarea creada` y pendientes pasó de 12 a 13; editar mostró `Tarea actualizada` y el detalle reflejó el nuevo título; eliminar mostró el diálogo `¿Eliminar esta tarea?` con `Cancelar`/`Eliminar`, `Tarea eliminada` y pendientes volvió a 12. También `test/task_create_test.dart`, `test/task_crud_test.dart`, `test/error_handling_test.dart` |
 | Reintentar recupera una carga fallida | Cumplido | `test/widget_test.dart` (`tapping Reintentar reloads tasks after an error`) y `test/essential_flow_test.dart` |
 | Filtros y preferencias funcionan | Cumplido | `test/task_search_filter_test.dart`, `test/user_preferences_test.dart`, `test/settings_screen_test.dart` |
 | `flutter analyze` y `flutter test` terminan bien | Cumplido | `flutter analyze` sin incidencias; `flutter test` con 174 pruebas aprobadas |
 | APK release | Compilado localmente (sí) | `flutter build apk --release` termina con código 0 y genera `build/app/outputs/flutter-apk/app-release.apk` (51,6 MB / 54.100.585 bytes, no versionado) |
-| APK instalado y abierto en dispositivo | Sí | Instalado y abierto en un dispositivo físico Samsung SM-S938B (Android 17); se observó el flujo esencial (lista, detalle, validación del formulario y error + `Reintentar`) |
+| APK instalado y abierto en dispositivo | Sí | Instalado y abierto en un dispositivo físico Samsung SM-S938B (Android 17); se observó el flujo esencial (lista, detalle, validación del formulario y error + `Reintentar`) y, el 2026-12-16, crear, editar y eliminar tarea manualmente |
 | Capturas en la entrega | Sí | Cuatro capturas reales en `docs/capturas/` (`01-lista.png`, `02-detalle.png`, `03-formulario.png`, `04-error.png`), enlazadas en `docs/entrega-final.md` |

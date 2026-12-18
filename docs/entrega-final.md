@@ -83,9 +83,15 @@ Qué se observó en cada captura (una frase por captura):
 
 - **Flujo comprobado:** en el dispositivo físico se observó el flujo esencial
   (ver la lista cargada desde la API, abrir el detalle, la validación del
-  formulario y el error de carga con `Reintentar`). Las operaciones CRUD
-  (crear, editar, cambiar estado y eliminar con confirmación) están verificadas
-  mediante las pruebas automatizadas.
+  formulario y el error de carga con `Reintentar`). Además, el 2026-12-16 con el
+  APK release instalado se verificaron manualmente crear, editar y eliminar
+  tarea: crear mostró `Tarea creada`, la tarea apareció al inicio de la lista y
+  `Tareas pendientes` pasó de 12 a 13; editar abrió `Editar tarea` precargado,
+  mostró `Tarea actualizada` y el detalle reflejó el nuevo título; eliminar
+  mostró el diálogo `¿Eliminar esta tarea?` con `Cancelar`/`Eliminar`,
+  `Tarea eliminada` y pendientes volvió a 12. Las operaciones CRUD no
+  comprobadas manualmente (cambiar estado desde el detalle y cancelar el
+  diálogo) están verificadas mediante las pruebas automatizadas.
 
 - **Pruebas:** la última ejecución registrada deja `flutter analyze` sin
   incidencias y `flutter test` con **174 pruebas aprobadas**. Las pruebas usan
